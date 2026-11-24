@@ -1,0 +1,67 @@
+<ops-shell id="ops-navigation" active="daily" current="dashboard">
+  <view class="page dashboard">
+    <view wx:if="{{!actor}}" class="card login">
+      <view class="section-title">{{connecting ? '正在连接云工作台' : '员工登录'}}</view>
+      <view class="muted gap">{{connecting ? '正在核对微信身份和门店权限…' : error || '请将本人的微信身份标识交给商户管理员授权。'}}</view>
+      <view wx:if="{{openid}}" class="line"><text selectable="true">{{openid}}</text></view>
+      <view wx:if="{{canBootstrap && !connecting}}" class="gap">
+        <text class="label">主门店地址（必填）</text>
+        <input value="{{bootstrapAddress}}" data-key="bootstrapAddress" bindinput="input" maxlength="-1" placeholder="填写主门店详细地址" />
+      </view>
+      <view wx:if="{{!connecting}}" class="row gap">
+        <button class="primary" bindtap="refresh" disabled="{{busy}}">重新连接</button>
+        <button wx:if="{{openid}}" class="secondary" bindtap="copyId">复制我的 OpenID</button>
+        <button wx:if="{{canBootstrap}}" class="secondary" bindtap="bootstrap" disabled="{{busy}}">绑定首位管理员</button>
+      </view>
+    </view>
+    <block wx:else>
+      <view class="panel-heading">
+        <view class="title">门店概览</view>
+        <view wx:if="{{overview}}" class="date-line">{{overview.dayLabel}} · {{overview.updatedTime}} 更新</view>
+      </view>
+      <view wx:if="{{error}}" class="error" role="alert">{{error}} <text class="retry" bindtap="refresh">重新加载</text></view>
+      <view wx:elif="{{loading && !overview}}" class="card empty">正在读取本店今日数据…</view>
+      <block wx:elif="{{overview}}">
+        <view class="top-panels {{overview.finance ? 'with-finance' : ''}}">
+          <view wx:if="{{overview.finance}}" class="panel receipts">
+            <view class="panel-head">
+              <view class="section-title">今日实收</view>
+              <button class="jump" data-target="report" bindtap="openSection">门店日报 ›</button>
+            </view>
+            <view class="received"><text class="currency">¥</text>{{overview.finance.received}}</view>
+            <view class="ledger-strip">
+              <view><view class="small-label">余额消费</view><view class="ledger-amount">¥{{overview.finance.balance}}</view></view>
+              <view><view class="small-label">退款（含退回余额）</view><view class="ledger-amount">¥{{overview.finance.refund}}</view></view>
+            </view>
+          </view>
+          <view class="panel service">
+            <view class="section-title">今日业务</view>
+            <view class="service-grid">
+              <button wx:for="{{overview.services}}" wx:key="id" class="service-count" data-target="{{item.id}}" bindtap="openSection">
+                <view class="counter-label">{{item.name}} <text class="chevron">›</text></view>
+                <view class="value">{{item.count}}<text class="unit">{{item.unit}}</text></view>
+              </button>
+            </view>
+          </view>
+        </view>
+        <view class="panel availability">
+          <view class="panel-head"><view class="section-title">今日场地</view><button class="jump" data-target="calendar" bindtap="openSection">场地日历 ›</button></view>
+          <block wx:if="{{overview.courts.length}}">
+            <view class="court-summary">
+              <view><text>剩余可订</text><text class="total">{{overview.availableHours}}</text><text>小时</text></view>
+              <view><text>已占用</text><text class="total">{{overview.occupiedHours}}</text><text>小时</text></view>
+            </view>
+            <view wx:if="{{overview.legend.length}}" class="legend">
+              <view wx:for="{{overview.legend}}" wx:key="id" class="legend-item"><view class="key {{item.id}}"></view>{{item.label}}</view>
+            </view>
+            <view wx:for="{{overview.courts}}" wx:key="id" wx:for-item="court" class="court-row">
+              <view class="court-meta"><text class="court-name">{{court.name}}</text><text class="court-hours">可订 {{court.availableHours}} 小时</text></view>
+              <view class="track" aria-hidden="true"><view wx:for="{{court.segments}}" wx:key="id" class="segment {{item.id}}" style="flex-grow:{{item.count}}"></view></view>
+            </view>
+          </block>
+          <view wx:else class="empty">本店尚未配置场地。</view>
+        </view>
+      </block>
+    </block>
+  </view>
+</ops-shell>

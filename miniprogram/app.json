@@ -1,0 +1,23 @@
+{
+  "pages": [
+    "pages/dashboard/index",
+    "pages/calendar/index",
+    "pages/courts/index",
+    "pages/orders/index",
+    "pages/report/index",
+    "pages/activities/index",
+    "pages/management/index",
+    "pages/checkout/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "场馆工作台",
+    "navigationBarBackgroundColor": "#123c32",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f4f5ef"
+  },
+  "usingComponents": {
+    "ops-shell": "/components/ops-shell/index"
+  },
+  "resizable": true,
+  "sitemapLocation": "sitemap.json"
+}

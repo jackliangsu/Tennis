@@ -1,0 +1,6 @@
+{
+  "name": "tennis-cloud-setup",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": { "@cloudbase/manager-node": "5.4.0" }
+}

@@ -1,0 +1,10 @@
+{
+  "description": "网球场馆运营工作台",
+  "projectname": "Tennis",
+  "appid": "wx537606ee15d7708c",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "setting": { "es6": true, "minified": true, "postcss": true, "urlCheck": true },
+  "condition": {}
+}

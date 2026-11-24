@@ -1,0 +1,56 @@
+<ops-shell id="ops-navigation" active="daily" current="orders">
+<view class="page">
+  <view class="between"><view class="title">订单管理</view><view class="muted">{{storeName}}</view></view>
+  <view class="card">
+    <view class="row search-row">
+      <input class="query" placeholder="订单号、顾客、手机号或场次" value="{{keyword}}" data-key="keyword" bindinput="input" bindconfirm="search" confirm-type="search" />
+      <button class="primary" bindtap="search">查询</button>
+    </view>
+    <view class="form-grid">
+      <view><text class="label">服务日期</text>
+        <view class="row"><picker mode="date" value="{{date}}" data-key="date" bindchange="filter"><view class="select">{{date || '全部日期'}}</view></picker>
+          <button wx:if="{{date}}" class="chip" bindtap="clearDate">不限日期</button></view>
+      </view>
+      <view><text class="label">业务类型</text><picker range="{{businesses}}" range-key="name" value="{{businessIndex}}" data-key="businessIndex" bindchange="filter"><view class="select">{{businesses[businessIndex].name}}</view></picker></view>
+      <view><text class="label">订单状态</text><picker range="{{statuses}}" range-key="name" value="{{statusIndex}}" data-key="statusIndex" bindchange="filter"><view class="select">{{statuses[statusIndex].name}}</view></picker></view>
+    </view>
+  </view>
+  <view wx:if="{{loading}}" class="empty">正在查询订单…</view>
+  <view wx:elif="{{error}}" class="error" bindtap="search">{{error}} · 点此重试</view>
+  <view wx:elif="{{!rows.length}}" class="empty">当前条件下没有订单</view>
+  <block wx:else>
+    <view class="subtitle">{{rows.length}} 笔订单</view>
+    <view wx:for="{{rows}}" wx:key="id" wx:for-item="order" class="card order">
+      <view bindtap="toggle" data-id="{{order.id}}" class="order-toggle">
+        <view class="between"><text class="section-title">{{order.title}}</text><text class="status {{order.status}}">{{order.statusName}}</text></view>
+        <view class="between gap"><view>{{order.customerName}} · {{order.businessName}}</view><text class="amount">¥{{order.receivedText}}</text></view>
+        <view class="between"><text class="muted">{{order.date}}　{{order.start}}–{{order.end}}</text><text class="more">{{selected===order.id?'收起':'查看详情'}}</text></view>
+        <view wx:if="{{order.refundName}}" class="muted">{{order.refundName}}</view>
+      </view>
+      <view wx:if="{{selected===order.id}}" class="details">
+        <view class="kv"><text>订单号</text><text selectable="true">{{order.id}}</text></view>
+        <view wx:if="{{order.guestPhone}}" class="kv"><text>散客电话</text><text selectable="true">{{order.guestPhone}}</text></view>
+        <view class="kv"><text>开单</text><text>{{order.createdText}} · {{order.actorName}}</text></view>
+        <view class="kv"><text>最晚可取消</text><text>{{order.cancelByText}}</text></view>
+        <view wx:for="{{order.segments}}" wx:key="start" wx:for-item="slot" class="kv"><text>{{slot.start}}–{{slot.end}}</text><text>¥{{slot.priceText}}</text></view>
+        <view class="kv"><text>原价</text><text>¥{{order.originalText}}</text></view>
+        <view class="kv"><text>优惠（成交价 {{order.discount}}%）</text><text>¥{{order.savingText}}</text></view>
+        <view class="kv"><text>应收</text><text>¥{{order.dueText}}</text></view>
+        <view class="kv"><text>{{order.methodName}}</text><text class="amount">¥{{order.receivedText}}</text></view>
+        <view wx:if="{{order.cancelledText}}" class="kv"><text>取消记录</text><text>{{order.cancelledText}} · {{order.cancelReason}}</text></view>
+        <view wx:if="{{order.refundedText}}" class="kv"><text>退款时间</text><text>{{order.refundedText}}</text></view>
+        <view wx:if="{{order.status==='confirmed' && !mode}}" class="row gap">
+          <button class="secondary" bindtap="chooseCancel" data-mode="customer">顾客申请取消</button>
+          <button class="danger" bindtap="chooseCancel" data-mode="store">门店主动取消</button>
+        </view>
+        <view wx:if="{{order.status==='confirmed' && mode}}" class="action-area">
+          <view class="label">{{mode==='store'?'门店主动取消原因（必填）':'顾客取消备注（选填）'}}</view>
+          <textarea value="{{note}}" maxlength="300" placeholder="填写办理说明" data-key="note" bindinput="input" />
+          <view class="row gap"><button class="danger" bindtap="cancel" disabled="{{busy}}">确认取消订单</button><button class="secondary" bindtap="closeCancel" disabled="{{busy}}">返回</button></view>
+        </view>
+        <button wx:if="{{order.canRefundOffline}}" class="primary gap" data-id="{{order.id}}" bindtap="refund" disabled="{{busy}}">登记已实际退款 ¥{{order.receivedText}}</button>
+      </view>
+    </view>
+  </block>
+</view>
+</ops-shell>

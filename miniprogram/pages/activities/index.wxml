@@ -1,0 +1,156 @@
+<ops-shell id="ops-navigation" active="daily" current="{{section==='trial'?'trials':'activities'}}">
+<view class="page activities-page">
+  <block wx:if="{{!editor && !activity}}">
+    <view class="title">{{section === 'trial' ? '私教体验课' : '活动场次'}}</view>
+    <view class="list-head">
+      <picker mode="date" value="{{date}}" bindchange="dateChange"><view class="date-select">{{date}} ▾</view></picker>
+      <button wx:if="{{storeEnabled && (section === 'trial' || admin)}}" class="primary compact" data-type="{{section === 'trial' ? 'createTrial' : 'create'}}" bindtap="openEditor">{{section === 'trial' ? '安排体验课' : '发布场次'}}</button>
+    </view>
+
+    <block wx:if="{{section === 'activities'}}">
+      <view wx:for="{{activities}}" wx:key="id" class="card listing" bindtap="selectActivity" data-id="{{item.id}}">
+        <view class="split"><text class="overline">{{item.typeText}} · {{item.start}}–{{item.end}}</text><text class="badge">{{item.state}}</text></view>
+        <view class="section-title">{{item.title}}</view>
+        <view class="subtitle">{{item.courtName}} <text wx:if="{{item.coachName}}">· {{item.coachName}}</text></view>
+        <view class="split meta"><text>¥{{item.feeText}} / 人</text><text>已报 {{item.confirmedCount}} / {{item.capacity}} 人 ›</text></view>
+        <view wx:if="{{item.needsDecision}}" class="notice">未达最低人数，待决定是否举行</view>
+      </view>
+      <view class="card empty" wx:if="{{!activities.length && !loading}}">当天暂无活动场次</view>
+    </block>
+    <block wx:else>
+      <view class="filters">
+        <picker range="{{filterCoaches}}" range-key="name" data-key="coach" bindchange="filterChange"><view class="chip">{{coachFilterName}} ▾</view></picker>
+        <picker range="{{trialStates}}" range-key="name" data-key="status" bindchange="filterChange"><view class="chip">{{statusFilterName}} ▾</view></picker>
+      </view>
+      <view class="summary">已安排 {{arranged}} 人次 · 实际到课 {{attended}} 人次</view>
+      <view wx:for="{{trials}}" wx:key="id" id="{{item.id === focusId ? 'trial-focus' : 'trial-' + item.id}}" class="card listing {{item.id === focusId ? 'focused' : ''}}">
+        <view class="split"><text class="overline">{{item.start}}–{{item.end}}</text><text class="badge">{{item.state}}</text></view>
+        <view class="section-title">{{item.guestName}}</view>
+        <view>{{item.courtName}} · {{item.coachName}}</view>
+        <view class="meta">{{item.received ? '实收 ¥' + item.feeText : '免费体验'}}<text wx:if="{{item.guestPhone}}"> · {{item.guestPhone}}</text></view>
+        <view wx:if="{{item.note}}" class="meta">{{item.note}}</view>
+        <view wx:if="{{item.reason}}" class="meta">取消原因 · {{item.reason}}</view>
+        <view wx:if="{{item.status === 'scheduled'}}" class="tools">
+          <button class="danger compact" data-type="cancelTrial" data-id="{{item.id}}" bindtap="openEditor">取消安排</button>
+        </view>
+        <button wx:if="{{item.canRefundOffline}}" class="secondary" data-op="refundTrial" data-id="{{item.id}}" bindtap="save" disabled="{{working}}">登记已实际退款 ¥{{item.feeText}}</button>
+        <text wx:elif="{{item.refundText}}" class="meta">{{item.refundText}}</text>
+      </view>
+      <view class="card empty" wx:if="{{!trials.length && !loading}}">当前条件下暂无体验课</view>
+    </block>
+    <view wx:if="{{loading}}" class="empty">正在加载…</view>
+  </block>
+
+  <block wx:if="{{activity && !editor}}">
+    <button class="back" bindtap="closeDetail">‹ 返回场次列表</button>
+    <view class="card">
+      <view class="split"><text class="overline">{{activity.typeText}}</text><text class="badge">{{activity.state}}</text></view>
+      <view class="title">{{activity.title}}</view>
+      <view class="detail-line">{{activity.date}} · {{activity.start}}–{{activity.end}}</view>
+      <view class="detail-line">{{activity.courtName}} <text wx:if="{{activity.coachName}}">· {{activity.coachName}}</text></view>
+      <view class="detail-line">报名费 ¥{{activity.feeText}} / 人 · 已报名 {{activity.confirmedCount}} / {{activity.capacity}}</view>
+      <view class="meta">报名截止 {{activity.cutoffDate}} {{activity.cutoffTime}}</view>
+      <view class="meta" wx:if="{{activity.minPeople}}">最低 {{activity.minPeople}} 人<text wx:if="{{activity.proceed}}"> · 已确认如期举行</text></view>
+      <view wx:if="{{activity.reason}}" class="meta">取消原因 · {{activity.reason}}</view>
+      <view wx:if="{{activity.needsDecision}}" class="notice">报名已截止，确认人数低于最低人数。
+        <button wx:if="{{admin}}" class="secondary" data-op="proceed" bindtap="save" disabled="{{working}}">仍按计划举行</button>
+      </view>
+      <view class="tools">
+        <button wx:if="{{activity.accepting && activity.available}}" class="primary compact" data-type="enroll" bindtap="openEditor">前台代报名</button>
+        <button wx:if="{{admin && activity.status !== 'cancelled'}}" class="danger compact" data-type="cancel" bindtap="openEditor">{{activity.status === 'closing' ? '继续处理取消' : '取消整场'}}</button>
+      </view>
+    </view>
+    <view class="split roster-heading"><text class="section-title">{{confirmedOnly ? '已确认名单' : '报名记录'}}</text><button class="secondary compact" bindtap="toggleConfirmed">{{confirmedOnly ? '全部状态' : '仅看已确认'}}</button></view>
+    <view wx:for="{{orders}}" wx:key="id">
+      <view class="card" wx:if="{{!confirmedOnly || item.status === 'confirmed'}}">
+        <view class="split"><text>{{item.displayName}}</text><text class="badge">{{item.state}}</text></view>
+        <view class="meta">{{item.methodName || '实付'}} ¥{{item.amountText}} {{item.refundText}}</view>
+        <view class="meta">顾客可在 {{item.cancelTime}} 前取消</view>
+        <view class="meta" selectable="true">订单号 {{item.id}}</view>
+        <button wx:if="{{item.status === 'confirmed'}}" class="secondary compact" data-type="cancelOrder" data-id="{{item.id}}" bindtap="openEditor">办理取消</button>
+        <button wx:if="{{item.canRefundOffline}}" class="secondary" data-op="refundOrder" data-id="{{item.id}}" bindtap="save" disabled="{{working}}">登记已实际退款</button>
+      </view>
+    </view>
+    <view wx:if="{{!orders.length || (confirmedOnly && !activity.confirmedCount)}}" class="card empty">暂无对应报名记录</view>
+  </block>
+
+  <block wx:if="{{editor}}">
+    <button class="back" bindtap="closeEditor" disabled="{{working}}">‹ 返回</button>
+    <view class="card">
+      <view class="title">{{editor === 'create' ? '发布活动场次' : editor === 'createTrial' ? '安排私教体验课' : editor === 'enroll' ? '前台代报名' : editor === 'cancel' ? '取消整场活动' : editor === 'cancelOrder' ? '取消报名订单' : '取消体验课'}}</view>
+
+      <block wx:if="{{editor === 'create'}}">
+        <view class="label">活动类型</view>
+        <view class="switcher"><button wx:for="{{kinds}}" wx:key="id" data-id="{{item.id}}" bindtap="pickKind" class="{{form.kind === item.id ? 'selected' : ''}}">{{item.name}}</button></view>
+        <view class="label">场次名称</view><input class="field" value="{{form.title}}" data-key="title" maxlength="80" bindinput="input" placeholder="填写场次名称"/>
+      </block>
+
+      <block wx:if="{{editor === 'create' || editor === 'createTrial'}}">
+        <view class="label">上场日期</view><picker mode="date" value="{{form.date}}" data-key="date" bindchange="input"><view class="field">{{form.date}} ▾</view></picker>
+        <view class="label">场地</view><picker range="{{courts}}" range-key="name" data-key="courtId" bindchange="choose"><view class="field">{{form.courtName || '请先配置本店场地'}} ▾</view></picker>
+        <view class="label">开始 / 结束时间</view><view class="time-row">
+          <picker range="{{times}}" data-key="start" bindchange="choose"><view class="field">{{form.start}} ▾</view></picker>
+          <picker range="{{endTimes}}" data-key="end" bindchange="choose"><view class="field">{{form.end}} ▾</view></picker>
+        </view>
+        <block wx:if="{{form.kind === 'group' || editor === 'createTrial'}}">
+          <view class="label">授课教练</view><view class="tools"><picker class="grow" range="{{coaches}}" range-key="name" data-key="coachId" bindchange="choose"><view class="field">{{form.coachName || '请先配置本店教练'}} ▾</view></picker>
+          <button class="secondary compact" bindtap="checkCoach">查看忙闲</button></view>
+          <view wx:if="{{busyRows}}" class="notice"><view wx:if="{{!busyRows.length}}">当天暂无已占用时段</view><view wx:for="{{busyRows}}" wx:key="start">{{item.start}}–{{item.end}} · {{item.title || '不可用'}}</view></view>
+        </block>
+      </block>
+
+      <block wx:if="{{editor === 'create'}}">
+        <view class="label">每人报名费（元）</view><input class="field" type="digit" value="{{form.fee}}" data-key="fee" bindinput="input" placeholder="0.00"/>
+        <view class="label">人数上限</view><input class="field" type="number" value="{{form.capacity}}" data-key="capacity" bindinput="input" placeholder="填写最多可报名人数"/>
+        <block wx:if="{{form.kind !== 'event'}}"><view class="label">最低成行人数（选填）</view><input class="field" type="number" value="{{form.minPeople}}" data-key="minPeople" bindinput="input" placeholder="默认不限制"/></block>
+        <view class="label">报名截止（默认开场时）</view><view class="time-row">
+          <picker mode="date" value="{{form.cutoffDate || form.date}}" data-key="cutoffDate" bindchange="input"><view class="field">{{form.cutoffDate || form.date}} ▾</view></picker>
+          <picker mode="time" value="{{form.cutoffTime || form.start}}" data-key="cutoffTime" bindchange="input"><view class="field">{{form.cutoffTime || form.start}} ▾</view></picker>
+        </view>
+        <button class="primary submit" data-op="create" bindtap="save" loading="{{working}}" disabled="{{working}}">发布并占用场地</button>
+      </block>
+
+      <block wx:if="{{editor === 'enroll'}}">
+        <view class="detail-line">{{activity.title}} · ¥{{activity.feeText}} / 人</view>
+        <view class="switcher"><button class="{{person === 'guest' ? 'selected' : ''}}" data-id="guest" bindtap="pickPerson">免注册散客</button><button class="{{person === 'member' ? 'selected' : ''}}" data-id="member" bindtap="pickPerson">关联用户</button></view>
+        <block wx:if="{{person === 'member'}}">
+          <view class="label">关联用户</view><view class="tools"><input class="field grow" value="{{form.query}}" data-key="query" bindinput="input" placeholder="姓名或会员编号"/><button class="secondary compact" bindtap="searchMember">查找</button></view>
+          <view wx:if="{{members.length}}" class="row gap">
+            <button wx:for="{{members}}" wx:key="id" data-index="{{index}}" bindtap="pickMember" class="secondary">{{item.name}} · {{item.number}}</button>
+          </view>
+          <view class="notice" wx:if="{{form.memberName}}">{{form.memberName}}</view>
+        </block>
+      </block>
+      <block wx:if="{{editor === 'createTrial' || (editor === 'enroll' && person === 'guest')}}">
+        <view class="label">散客称呼</view><input class="field" value="{{form.guestName}}" data-key="guestName" maxlength="60" bindinput="input" placeholder="填写称呼"/>
+        <view class="label">联系电话（选填）</view><input class="field" value="{{form.guestPhone}}" data-key="guestPhone" maxlength="30" bindinput="input" placeholder="可不填"/>
+      </block>
+      <block wx:if="{{editor === 'enroll'}}">
+        <button class="secondary gap" bindtap="previewFee">核对报名费</button>
+        <view wx:if="{{quote}}" class="notice">
+          <view>原价 ¥{{quote.originalText}} · 折后比例 {{quote.discount}}%</view>
+          <view class="section-title">应收 ¥{{quote.dueText}}</view>
+          <view>顾客可在 {{quote.cancelTime}} 前取消</view>
+        </view>
+      </block>
+      <block wx:if="{{editor === 'createTrial' || (editor === 'enroll' && quote)}}">
+        <view class="label">收款方式</view>
+        <picker wx:if="{{methods.length > 1}}" range="{{methods}}" range-key="name" value="{{methodIndex}}" data-key="method" bindchange="choose"><view class="field">{{methods[methodIndex].name}} ▾</view></picker>
+        <view wx:else>{{methods[0].name}}</view>
+        <block wx:if="{{editor === 'createTrial'}}"><view class="label">线下实收（元）</view><input class="field" value="{{form.received}}" type="digit" data-key="received" bindinput="input" placeholder="免费体验填 0"/></block>
+        <block wx:if="{{editor === 'createTrial'}}"><view class="label">备注（选填）</view><input class="field" value="{{form.note}}" data-key="note" maxlength="200" bindinput="input" placeholder="可填写体验需求"/></block>
+        <button class="primary submit" data-op="{{editor}}" bindtap="save" loading="{{working}}" disabled="{{working}}">{{editor === 'createTrial' ? '确认安排体验课' : methods[methodIndex].id === 'balance' ? '扣减余额并报名' : '确认已全额收款并报名'}}</button>
+      </block>
+
+      <block wx:if="{{editor === 'cancel' || editor === 'cancelTrial' || editor === 'cancelOrder'}}">
+        <view class="switcher" wx:if="{{editor === 'cancelOrder'}}">
+          <button class="{{form.cancelMode !== 'store' ? 'selected' : ''}}" data-id="customer" bindtap="pickCancelMode">顾客申请</button>
+          <button class="{{form.cancelMode === 'store' ? 'selected' : ''}}" data-id="store" bindtap="pickCancelMode">门店主动取消</button>
+        </view>
+        <view class="label">取消原因</view><input class="field" value="{{form.reason}}" data-key="reason" maxlength="200" bindinput="input" placeholder="填写取消原因"/>
+        <button class="danger submit" data-op="{{editor}}" bindtap="save" loading="{{working}}" disabled="{{working}}">确认办理取消</button>
+      </block>
+    </view>
+  </block>
+</view>
+</ops-shell>

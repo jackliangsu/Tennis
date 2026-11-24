@@ -1,0 +1,75 @@
+.panel-head, .court-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.panel-heading { margin: 4px 0 14px; }
+.panel-heading .title { font-size: 25px; }
+.date-line { margin-top: 4px; color: #627366; font-size: 12px; }
+.jump, .service-count {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: #246145;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.jump { flex-shrink: 0; padding: 4px 0 4px 8px; }
+.retry { display: inline-block; padding: 5px; font-weight: 600; }
+.top-panels { display: grid; gap: 12px; }
+.panel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #dce4db;
+  border-radius: 12px;
+  background: #fff;
+}
+.receipts { background: #edf4e4; border-color: #cfdec2; }
+.received, .value, .total, .ledger-amount, .court-hours { font-variant-numeric: tabular-nums; }
+.received { margin: 5px 0 12px; color: #174b35; font-size: 35px; font-weight: 700; line-height: 1.18; overflow-wrap: anywhere; }
+.currency { margin-right: 4px; font-size: 21px; }
+.ledger-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 10px; border-top: 1px solid #d5e2c9; }
+.small-label, .unit, .court-hours { color: #607262; font-size: 12px; }
+.ledger-amount { margin-top: 3px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.service-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 15px; }
+.service-count { padding: 0 7px; border-radius: 0; text-align: left; }
+.service-count:first-child { padding-left: 0; }
+.service-count + .service-count { border-left: 1px solid #e3e9e0; }
+.counter-label { font-size: 13px; color: #496351; }
+.chevron { color: #60816a; }
+.value { margin-top: 5px; color: #153c32; font-size: 27px; font-weight: 650; line-height: 1.2; }
+.unit { margin-left: 5px; font-weight: 400; }
+.availability { margin-top: 12px; }
+.court-summary, .court-summary > view, .legend, .legend-item { display: flex; flex-wrap: wrap; align-items: baseline; }
+.court-summary { gap: 6px 24px; margin: 8px 0; color: #596d5d; font-size: 13px; }
+.court-summary > view { gap: 5px; }
+.total { color: #214e37; font-weight: 700; font-size: 21px; }
+.legend { gap: 5px 12px; padding: 4px 0 10px; }
+.legend-item { align-items: center; gap: 4px; color: #607064; font-size: 11px; }
+.key { width: 8px; height: 8px; border-radius: 2px; }
+.court-row { padding: 9px 0; }
+.court-meta { align-items: baseline; }
+.court-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.court-hours { flex-shrink: 0; }
+.track { display: flex; height: 7px; margin-top: 6px; overflow: hidden; border-radius: 4px; background: #e8ece7; }
+.segment { flex-basis: 0; }
+.available { background: #accd85; }
+.occupied { background: #427860; }
+.held { background: #dbb56b; }
+.blocked { background: #9ba39b; }
+.unavailable { background: #e1e6df; }
+@media (min-width: 760px) {
+  .panel-heading { margin: 2px 0 16px; }
+  .panel-heading .title { font-size: 29px; }
+  .panel { padding: 19px; }
+}
+@media (min-width: 900px) {
+  .top-panels.with-finance { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .service { display: flex; flex-direction: column; justify-content: space-between; }
+  .service-grid { margin: 18px 0 4px; }
+  .value { font-size: 33px; }
+  .court-row { display: grid; grid-template-columns: minmax(140px, 28%) minmax(0, 1fr); align-items: center; gap: 20px; }
+  .track { margin: 0; }
+}

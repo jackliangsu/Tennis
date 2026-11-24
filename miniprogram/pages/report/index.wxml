@@ -1,0 +1,40 @@
+<ops-shell id="ops-navigation" active="{{merchantReport ? 'merchant' : 'reports'}}" current="{{merchantReport ? 'merchantReport' : 'report'}}">
+<view class="page">
+  <view class="title">{{merchantReport ? '跨店日报' : '门店日报'}}</view>
+  <view wx:if="{{checking}}" class="muted gap">{{error || '正在核对权限…'}}<text wx:if="{{error}}" bindtap="onShow"> 重试</text></view>
+  <view wx:elif="{{unauthorized}}" class="error gap">{{merchantReport ? '查看跨店日报需要商户管理员权限。' : '查看经营报表需要管理员权限。'}}</view>
+  <block wx:else>
+    <view class="card form-grid">
+      <view><text class="label">记账日期</text><picker mode="date" value="{{date}}" bindchange="filter" data-key="date"><view class="select">{{date}}</view></picker></view>
+      <view><text class="label">门店</text><picker disabled="{{stores.length===1}}" range="{{stores}}" range-key="name" value="{{storeIndex}}" bindchange="filter" data-key="storeIndex"><view class="select">{{stores[storeIndex].name}}</view></picker></view>
+      <view><text class="label">业务类型</text><picker range="{{businesses}}" range-key="name" value="{{businessIndex}}" bindchange="filter" data-key="businessIndex"><view class="select">{{businesses[businessIndex].name}}</view></picker></view>
+      <view><text class="label">收款方式</text><picker range="{{methods}}" range-key="name" value="{{methodIndex}}" bindchange="filter" data-key="methodIndex"><view class="select">{{methods[methodIndex].name}}</view></picker></view>
+    </view>
+    <view wx:if="{{loading}}" class="empty">正在汇总当日经营记录…</view>
+    <view wx:elif="{{error}}" class="error" bindtap="refresh">{{error}} · 点此重试</view>
+    <block wx:else>
+      <view class="metrics">
+        <view wx:for="{{totals}}" wx:key="id" class="metric {{item.id}}"><view>{{item.name}}</view><view class="metric-amount"><text>¥</text>{{item.amount}}</view></view>
+      </view>
+      <view class="card">
+        <view class="between"><view class="section-title">经营明细</view><view class="muted">{{entries.length}} 笔</view></view>
+        <view wx:if="{{!entries.length}}" class="empty">当天没有符合条件的记录</view>
+        <view wx:for="{{entries}}" wx:key="id" wx:for-item="entry" class="line">
+          <view bindtap="trace" data-id="{{entry.id}}">
+            <view class="between"><view>{{entry.businessName}} · {{entry.kindName}}</view><text class="amount">¥{{entry.amountText}}</text></view>
+            <view class="between"><text class="muted">{{entry.time}} · {{entry.storeName}}</text><text class="link">{{traceId===entry.id?'收起':'查看来源'}}</text></view>
+            <view class="muted">{{entry.methodName}} · {{entry.actorName}}</view>
+          </view>
+          <view wx:if="{{traceId===entry.id}}" class="source">
+            <view wx:if="{{traceLoading}}" class="muted">正在读取原始记录…</view>
+            <view wx:elif="{{traceError}}" class="error">{{traceError}}</view>
+            <block wx:else><view wx:for="{{fields}}" wx:key="name" wx:for-item="field" class="source-row">
+              <text>{{field.name}}</text><text selectable="true">{{field.value}}</text>
+            </view></block>
+          </view>
+        </view>
+      </view>
+    </block>
+  </block>
+</view>
+</ops-shell>

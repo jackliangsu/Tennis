@@ -1,0 +1,52 @@
+<view class="frame">
+  <view class="mast {{merchantGroup ? 'mast-with-entry' : ''}}">
+    <view class="mast-heading">
+      <text class="merchant-name">{{merchantName}}</text>
+      <text class="console-title">运营后台</text>
+    </view>
+    <view wx:if="{{roleName}}" class="mast-context">
+      <picker class="store-picker" range="{{stores}}" range-key="name" value="{{storeIndex}}" bindchange="changeStore"
+        disabled="{{!canSwitchStore}}" aria-label="{{canSwitchStore ? '切换门店，当前' : '当前门店'}}{{storeName}}">
+        <view class="store-name {{canSwitchStore ? 'store-selectable' : ''}}" hover-class="{{canSwitchStore ? 'store-pressed' : 'none'}}">
+          <image class="store-glyph" src="/assets/storefront.svg" mode="aspectFit" aria-hidden="true"/>
+          <text class="store-label">{{storeName}}</text>
+          <view wx:if="{{canSwitchStore}}" class="store-caret" aria-hidden="true"></view>
+        </view>
+      </picker>
+      <text class="role">{{roleName}}</text>
+    </view>
+    <button wx:if="{{merchantGroup}}" class="mast-action" hover-class="mast-action-pressed"
+      data-group="{{merchantView ? 'daily' : 'merchant'}}" bindtap="navigate">
+      <text wx:if="{{merchantView}}" class="return-arrow" aria-hidden="true">‹</text>
+      <image wx:else class="nav-icon" src="/assets/nav-merchant.svg" mode="aspectFit" aria-hidden="true"/>
+      <text>{{merchantView ? '返回门店工作台' : merchantGroup.title}}</text>
+    </button>
+  </view>
+  <view class="layout {{merchantView ? 'merchant-layout' : (groups.length ? 'signed-in' : '')}}">
+    <view wx:if="{{groups.length && !merchantView}}" class="sidebar">
+      <view wx:for="{{groups}}" wx:for-item="group" wx:key="id" class="side-group">
+        <button class="side-main {{active === group.id ? 'side-on' : ''}}" data-group="{{group.id}}" bindtap="navigate">
+          <image class="nav-icon" src="/assets/nav-{{group.id}}.svg" mode="aspectFit" aria-hidden="true"/>{{group.title}}
+        </button>
+        <view wx:if="{{active === group.id}}" class="side-children">
+          <button wx:for="{{group.items}}" wx:key="id" data-group="{{group.id}}" data-item="{{item.id}}" bindtap="navigate"
+            class="side-link {{current === item.id ? 'link-on' : ''}}">{{item.title}}</button>
+        </view>
+      </view>
+    </view>
+    <view class="workspace">
+      <view wx:if="{{items.length > 1}}" class="subnav {{items.length > 5 ? 'subnav-many' : ''}}">
+        <button wx:for="{{items}}" wx:key="id" class="subitem {{current === item.id ? 'sub-on' : ''}}"
+          data-group="{{active}}" data-item="{{item.id}}" bindtap="navigate">{{item.title}}</button>
+      </view>
+      <slot/>
+    </view>
+  </view>
+  <view wx:if="{{groups.length && !merchantView}}" class="dock">
+    <button wx:for="{{groups}}" wx:key="id" data-group="{{item.id}}" bindtap="navigate"
+      class="dock-item {{active === item.id ? 'dock-on' : ''}}">
+      <view class="icon-pad"><image class="nav-icon" src="/assets/nav-{{item.id}}.svg" mode="aspectFit" aria-hidden="true"/></view>
+      <text>{{item.title}}</text>
+    </button>
+  </view>
+</view>

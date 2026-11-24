@@ -1,0 +1,45 @@
+.board{padding:0;overflow:hidden}.toolbar{padding:15px;flex-wrap:wrap}.toolbar .row{gap:4px}.step{margin:0;padding:0 11px;line-height:32px;background:#edf1e9;color:#244e3d;font-size:20px}
+.date {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.date-pressed { background: #edf1e9; }
+.date-icon {
+  position: relative;
+  flex: none;
+  width: 15px;
+  height: 14px;
+  margin-top: 2px;
+  color: #517261;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+.date-icon::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 2px;
+  width: 1.5px;
+  height: 4px;
+  border-radius: 1px;
+  background: currentColor;
+  box-shadow: 6px 0 currentColor;
+}
+.date-icon::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 0;
+  right: 0;
+  border-top: 1px solid currentColor;
+}
+.legend{display:flex;flex-wrap:wrap;gap:12px;padding:0 15px 14px;font-size:12px;color:#566c5d}.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}.dot.free{background:#c9e8ad}.dot.occupied{background:#789c8d}.dot.held{background:#f2cc80}.dot.blocked{background:#c6c7c1}.calendar{height:52vh;min-height:240px;max-height:600px;border-top:1px solid #dce4db}.strip{display:flex;align-items:stretch;gap:0;min-height:35px}.strip-head{position:sticky;top:0;z-index:3;background:#eff3ea}.hour{flex:0 0 60px;position:sticky;left:0;z-index:1;padding:9px 6px;color:#57695c;font-size:12px;text-align:center;background:#fafbf7;font-variant-numeric:tabular-nums}.court-head,.slot{flex:1 0 112px;text-align:center;font-size:13px;padding:7px 3px;border:1px solid white;box-sizing:border-box}.court-head{font-weight:650}.slot.free{background:#eaf3dc;color:#365934}.slot.occupied{background:#ccdfd5;color:#214a3a}.slot.held{background:#f6e5bd}.slot.blocked,.slot.closed{background:#e4e5de;color:#71766d}.slot:active{opacity:.65}
+
+.price-link{display:inline-flex;align-items:center;min-height:28px;margin:0 0 0 auto;padding:0 6px;font-size:12px;font-weight:600;line-height:1;color:#286349;background:transparent}.legend{align-items:center;row-gap:3px}
