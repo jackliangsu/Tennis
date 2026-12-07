@@ -1,0 +1,29 @@
+<page-meta page-style="{{themePageStyle}}"/>
+<view class="customer-theme" style="{{themeStyle}}">
+  <view class="detail">
+    <view wx:if="{{loading}}" class="empty">正在读取…</view>
+    <view wx:elif="{{error}}"><view class="error">{{error}}</view><view class="actions"><button class="secondary" bindtap="onShow">重试</button><button class="primary" bindtap="home">返回首页</button></view></view>
+    <block wx:elif="{{entry}}">
+      <view wx:if="{{kind === 'article' || kind === 'coach'}}" class="reading">
+        <image wx:if="{{kind === 'coach' && entry.photo}}" class="portrait" src="{{entry.photo}}" mode="aspectFill" data-src="{{entry.photo}}" bindtap="preview"/>
+        <view wx:if="{{kind === 'article'}}" class="meta">{{entry.category}} · {{entry.day}}</view>
+        <view class="headline">{{kind === 'coach' ? entry.name : entry.title}}</view>
+        <image wx:if="{{kind === 'article' && entry.cover}}" src="{{entry.cover}}" class="full-image" mode="widthFix" data-src="{{entry.cover}}" bindtap="preview"/>
+        <block wx:for="{{entry.blocks}}" wx:key="key">
+          <text wx:if="{{item.type === 'text'}}" class="paragraph" selectable>{{item.value}}</text>
+          <image wx:else class="full-image" mode="widthFix" src="{{item.value}}" data-src="{{item.value}}" bindtap="preview"/>
+        </block>
+        <button wx:if="{{kind === 'coach'}}" class="primary gap" bindtap="contactStore">{{entry.phone ? '联系门店' : '查看到店方式'}}</button>
+        <button wx:if="{{entry.activity}}" class="story-action" bindtap="activity"><view><text class="meta">关联场次</text><view>{{entry.activity.title}}</view></view><text>›</text></button>
+      </view>
+      <view wx:else class="calling-card">
+        <image wx:if="{{entry.logo}}" class="logo" src="{{entry.logo}}" mode="aspectFit"/>
+        <view class="headline">{{entry.name}}</view>
+        <text wx:if="{{entry.intro}}" class="paragraph">{{entry.intro}}</text>
+        <image wx:if="{{entry.qr}}" class="qr" src="{{entry.qr}}" mode="aspectFit" data-src="{{entry.qr}}" bindtap="preview"/>
+        <view wx:if="{{entry.qr}}" class="actions"><button class="secondary" data-src="{{entry.qr}}" bindtap="preview">查看二维码</button><button class="secondary" bindtap="saveQr">保存二维码</button></view>
+        <view wx:if="{{entry.wechat}}" class="wechat"><text selectable>微信号 {{entry.wechat}}</text><button class="chip" bindtap="copy">复制微信号</button></view>
+      </view>
+    </block>
+  </view>
+</view>

@@ -1,0 +1,161 @@
+<page-meta page-style="{{opening ? openingStyle : themePageStyle}}"/>
+<view class="customer-theme home-skin decor-{{skin.home.decoration}}" style="{{themeStyle}}">
+<view wx:if="{{opening}}" class="home-opening" style="{{openingStyle}}" catchtouchmove="holdOpening">
+  <view class="opening-mark" aria-hidden="true"></view>
+  <text class="opening-label">正在进入{{merchantName}}…</text>
+</view>
+<view class="home-frame {{opening ? 'frame-pending' : ''}}" aria-hidden="{{opening}}">
+<view class="home-header" style="padding-top:{{statusBarHeight}}px">
+  <view class="home-toolbar" style="min-height:{{toolbarHeight}}px;padding-right:{{menuInset}}px">
+    <button wx:if="{{store && stores.length > 1 && !isPreview}}" class="store-switch" hover-class="touch-down" bindtap="switchStore" aria-label="当前门店：{{store.name}}，切换门店">
+      <text class="current-store-name">{{store.name}}</text>
+      <view class="switch-hint"><text>切换</text><view class="switch-chevron" aria-hidden="true"></view></view>
+    </button>
+    <text wx:else class="home-title">{{store ? store.name : merchantName || '场馆首页'}}</text>
+  </view>
+</view>
+<view wx:if="{{isPreview}}" class="preview-bar">
+  <text>{{previewReady ? skin.name + ' · 首页预览' : '皮肤预览'}}</text>
+  <button bindtap="closePreview" hover-class="touch-down">返回管理</button>
+</view>
+<view class="venue-page" wx:for="{{[mediaRound]}}" wx:for-item="round" wx:key="*this">
+  <view wx:if="{{error && content}}" class="refresh-notice">
+    <text>暂时无法更新，当前显示上次的门店信息。</text>
+    <button bindtap="retry">重试</button>
+  </view>
+  <view wx:if="{{error && !content}}" class="state"><view class="error">{{error}}</view><button class="secondary gap" bindtap="retry">重新连接</button></view>
+  <view wx:elif="{{isPreview && !previewReady}}" class="empty">请从皮肤管理中打开预览</view>
+  <view wx:elif="{{!stores.length}}" class="state">
+    <view class="heading">暂无营业门店</view>
+  </view>
+  <view wx:elif="{{!store}}" class="store-list">
+    <view class="heading">选择门店</view>
+    <button wx:for="{{stores}}" wx:key="id" class="store-option" data-id="{{item.id}}" bindtap="select">
+      <view><view class="store-name">{{item.name}}</view><text class="muted">{{item.address}}</text></view><text>›</text>
+    </button>
+  </view>
+  <block wx:elif="{{content}}">
+    <view class="home-sections">
+    <block wx:for="{{skin.home.sectionOrder}}" wx:for-item="section" wx:key="*this">
+      <block wx:if="{{section === 'banner' && content.banners.length}}">
+        <swiper wx:if="{{content.banners.length > 1}}" class="hero" indicator-dots autoplay="{{!opening}}" circular interval="4500" indicator-color="rgba(255,255,255,.55)" indicator-active-color="{{skin.tokens.accent}}">
+          <swiper-item wx:for="{{content.banners}}" wx:key="key">
+            <view wx:if="{{failedMedia['banner' + index]}}" class="hero-image media-fallback">{{store.name}}</view>
+            <image wx:else class="hero-image {{index === 0 ? 'home-media' : ''}}" data-asset="banner{{index}}" data-round="{{round}}" bindload="mediaSettled" binderror="mediaSettled" src="{{item.image}}" mode="aspectFill" aria-label="{{item.description}}" data-kind="{{item.target}}" data-id="{{item.targetId}}" bindtap="open"/>
+          </swiper-item>
+        </swiper>
+        <view wx:elif="{{failedMedia.banner0}}" class="hero media-fallback">{{store.name}}</view>
+        <image wx:else class="hero home-media" data-asset="banner0" data-round="{{round}}" bindload="mediaSettled" binderror="mediaSettled" src="{{content.banners[0].image}}" mode="aspectFill" aria-label="{{content.banners[0].description}}" data-kind="{{content.banners[0].target}}" data-id="{{content.banners[0].targetId}}" bindtap="open"/>
+      </block>
+
+      <view wx:elif="{{section === 'shortcuts'}}" class="shortcuts">
+        <button wx:for="{{quick}}" wx:key="id" class="shortcut {{item.id}}" data-id="{{item.id}}" bindtap="book" hover-class="touch-down">
+          <view aria-hidden="true" class="sport-icon"><view class="glyph"><view></view></view></view>
+          <text>{{item.name}}</text>
+        </button>
+      </view>
+
+      <view wx:elif="{{section === 'upcoming' && content.upcoming.length}}" class="section upcoming-{{skin.home.upcomingStyle}}">
+        <view class="section-head"><view class="heading">近期可报名</view><button class="link" bindtap="book" hover-class="touch-down">全部场次 <text aria-hidden="true">›</text></button></view>
+        <view class="sessions">
+          <block wx:for="{{content.upcoming}}" wx:key="id">
+            <view wx:if="{{skin.home.upcomingStyle === 'schedule' && item.startsDay}}" class="schedule-date">{{item.date}}</view>
+            <button class="session" data-id="{{item.id}}" data-kind="activity" bindtap="open" hover-class="touch-down" aria-label="{{item.date}} {{item.start}} 到 {{item.end}}，{{item.kindName}}，{{item.title}}，{{item.price}}元，余{{item.available}}位">
+              <view class="session-time">
+                <text wx:if="{{skin.home.upcomingStyle === 'rows'}}" class="row-date">{{item.dateLabel}}</text>
+                <text class="start-time">{{item.start}}</text>
+                <text class="end-time">{{item.end}}</text>
+              </view>
+              <view class="session-info">
+                <view class="strong">{{item.title}}</view>
+                <view class="session-desc"><text class="category">{{item.kindName}}</text><text wx:if="{{item.kind === 'group' && item.coachName}}" class="muted">{{item.coachName}} 教练</text></view>
+              </view>
+              <view class="session-fee"><view><text class="currency">¥</text>{{item.price}}</view><text class="muted">余 {{item.available}} 位</text></view>
+            </button>
+          </block>
+        </view>
+      </view>
+
+      <view wx:elif="{{section === 'coaches' && content.coaches.length}}" class="section coaches-{{skin.home.coachesStyle}}">
+        <view class="section-head"><view class="heading">教练团队</view></view>
+        <scroll-view scroll-x="{{skin.home.coachesStyle === 'portraits'}}" enhanced show-scrollbar="{{false}}" class="coach-strip">
+          <view class="coach-row">
+            <button wx:for="{{content.coaches}}" wx:key="id" class="coach" data-id="{{item.id}}" data-kind="coach" bindtap="open" hover-class="touch-down">
+              <image wx:if="{{item.photo && !failedMedia['coach' + index]}}" class="home-media" data-asset="coach{{index}}" data-round="{{round}}" bindload="mediaSettled" binderror="mediaSettled" src="{{item.photo}}" mode="aspectFill" aria-hidden="true"/>
+              <view wx:else class="coach-initial" aria-hidden="true">{{item.initial}}</view>
+              <text class="coach-name">{{item.name}}</text>
+            </button>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view wx:elif="{{section === 'articles' && content.articles.length}}" class="section">
+        <view class="section-head"><view class="heading">场馆动态</view></view>
+        <button wx:for="{{content.articles}}" wx:key="id" class="story" data-id="{{item.id}}" data-kind="article" bindtap="open">
+          <view><text class="category">{{item.category}}</text><view class="strong">{{item.title}}</view><text class="muted">{{item.day}}</text></view>
+          <view wx:if="{{item.cover && failedMedia['article' + index]}}" class="story-cover media-fallback">图</view>
+          <image wx:elif="{{item.cover}}" class="home-media" data-asset="article{{index}}" data-round="{{round}}" bindload="mediaSettled" binderror="mediaSettled" src="{{item.cover}}" mode="aspectFill"/>
+        </button>
+      </view>
+
+      <view wx:elif="{{section === 'guide'}}" class="section" id="venue-guide">
+        <view class="section-head"><view class="heading">到店指南</view></view>
+        <view class="guide">
+          <view wx:if="{{store.address}}" class="guide-line guide-address">
+            <text>门店地址</text><text class="address-value" user-select="true">{{store.address}}</text>
+            <button wx:if="{{store.navigationPoint}}" class="guide-navigate" bindtap="navigateToStore" aria-label="导航到{{store.name}}">
+              <text>导航</text>
+            </button>
+          </view>
+          <view wx:if="{{content.guide.hours}}" class="guide-line"><text>营业时间</text><view>{{content.guide.hours}}</view></view>
+          <view wx:if="{{content.guide.phone}}" class="guide-line"><text>电话</text><button class="link guide-phone" bindtap="phone" aria-label="拨打 {{content.guide.phone}}">{{content.guide.phone}}</button></view>
+          <view wx:if="{{content.guide.facilities}}" class="guide-line"><text>配套设施</text><view>{{content.guide.facilities}}</view></view>
+          <view wx:if="{{!store.address && !content.guide.hours && !content.guide.phone && !content.guide.facilities}}" class="muted">暂无到店指南</view>
+        </view>
+      </view>
+
+      <view wx:elif="{{section === 'contact' && content.contact}}" class="section" id="venue-contact">
+        <view class="section-head">
+          <view class="heading contact-title">{{content.contact.title}}</view>
+        </view>
+        <view class="contact-card {{content.contact.qr ? 'contact-with-code' : ''}}">
+          <view class="contact-intro">
+            <view wx:if="{{content.contact.description}}" class="contact-description">{{content.contact.description}}</view>
+            <view wx:if="{{content.contact.hint}}" class="contact-hint">{{content.contact.hint}}</view>
+            <button wx:if="{{content.contact.qr}}" class="contact-save" hover-class="touch-down" bindtap="saveContactQr" aria-label="保存{{store.name}}客服二维码">保存二维码</button>
+          </view>
+          <view wx:if="{{content.contact.qr}}" class="contact-media">
+            <view wx:if="{{failedMedia.contact}}" class="contact-unavailable media-fallback">二维码暂不可用</view>
+            <button wx:else class="contact-qr" hover-class="touch-down" bindtap="previewContactQr" aria-label="放大{{store.name}}客服二维码">
+              <image class="home-media" data-asset="contact" data-round="{{round}}" bindload="mediaSettled" binderror="mediaSettled" src="{{content.contact.qr}}" mode="widthFix"/>
+            </button>
+          </view>
+          <view wx:if="{{content.contact.accounts.length || content.contact.phone}}" class="contact-channels">
+            <button wx:for="{{content.contact.accounts}}" wx:key="*this" wx:for-item="account" class="contact-row" hover-class="touch-down" data-account="{{account}}" bindtap="copyContactWechat" aria-label="复制微信号 {{account}}">
+              <text class="contact-label">微信号</text><text class="contact-value">{{account}}</text><text class="contact-action">复制</text>
+            </button>
+            <button wx:if="{{content.contact.phone}}" class="contact-row" hover-class="touch-down" bindtap="callCustomerService" aria-label="拨打客服手机号 {{content.contact.phone}}">
+              <text class="contact-label">客服电话</text><text class="contact-value">{{content.contact.phone}}</text><text class="contact-action">拨打</text>
+            </button>
+          </view>
+        </view>
+      </view>
+    </block>
+    </view>
+  </block>
+
+  <navigator wx:if="{{!isPreview && (!loading || content) && canOpenOps}}" class="home-footer ops-footer" url="/pages/dashboard/index">
+    <text>运营后台</text><text aria-hidden="true">›</text>
+  </navigator>
+  <navigator wx:elif="{{!isPreview && (!loading || content) && canOpenOps === false && provider.name}}" class="home-footer support" url="/pages/customer-content/index?kind=provider">
+    <image wx:if="{{provider.logo && !failedMedia.provider}}" class="home-media" data-asset="provider" data-round="{{round}}" bindload="mediaSettled" binderror="mediaSettled" src="{{provider.logo}}" mode="heightFix" aria-label="{{provider.name}}"/>
+    <text wx:else>{{provider.name}}</text><text>提供技术支持</text>
+  </navigator>
+</view>
+<view class="home-nav">
+  <view class="selected"><view class="nav-home"></view>首页</view>
+  <button bindtap="profile"><view class="nav-user"></view>我的</button>
+</view>
+</view>
+<member-registration wx:if="{{!isPreview}}" id="registration-prompt" theme-style="{{themeStyle}}"/>
+</view>

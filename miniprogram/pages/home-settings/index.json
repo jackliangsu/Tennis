@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "首页运营",
+  "usingComponents": {
+    "ops-shell": "/components/ops-shell/index"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "navigationBarTitleText": "场馆首页",
+  "navigationStyle": "custom",
+  "navigationBarTextStyle": "black",
+  "navigationBarBackgroundColor": "#FFFFFF",
+  "backgroundColor": "#F7FAFC",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark",
+  "usingComponents": {
+    "member-registration": "/components/member-registration/index"
+  }
+}

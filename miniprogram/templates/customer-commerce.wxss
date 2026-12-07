@@ -1,0 +1,15 @@
+@import "customer-theme.wxss";
+.shop{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+.shop .store{font-size:13px;color:var(--skin-muted);margin-bottom:5px}
+.shop .card{padding:16px;margin:12px 0}
+.shop .headline{font-size:25px;font-weight:700;line-height:1.3}
+.shop .muted{margin-top:4px}
+.shop .section-title{font-size:17px}
+.shop .cost{font-size:21px;font-weight:700;color:var(--skin-text)}
+.shop .total{margin-top:12px;padding-top:12px;border-top:1px solid var(--skin-line)}
+.shop .wide{width:100%;margin-top:12px}
+.customer-theme .shop .choose{background:var(--skin-primary);color:var(--skin-on-primary)}
+.shop .tag{color:var(--skin-on-tag);background:var(--skin-tag);padding:3px 8px;border-radius:var(--skin-radius);font-size:12px}
+.shop .tools{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.shop .error{margin:14px 0}
+.shop .meta{font-size:13px;line-height:1.6;color:var(--skin-muted)}

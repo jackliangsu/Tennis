@@ -1,0 +1,34 @@
+<template name="court-legend">
+  <view class="legend">
+    <text><text class="dot free"></text>可订 {{counts.free || 0}} 格</text>
+    <text><text class="dot held"></text>待支付 {{counts.held || 0}} 格</text>
+    <text><text class="dot blocked"></text>停用 {{counts.blocked || 0}} 格</text>
+    <button wx:if="{{showPriceLink}}" class="price-link" bindtap="viewPrices">查看价格 ›</button>
+  </view>
+  <view wx:if="{{!hideOccupancy}}" class="occupancy-legend">
+    <text class="occupancy-total">占用 {{counts.occupied || 0}} 格</text>
+    <view wx:for="{{kindLegend}}" wx:key="id" class="kind-key">
+      <view aria-hidden="true" class="kind-swatch occupied kind-{{item.id}}"></view>
+      <text>{{item.label}}</text>
+    </view>
+  </view>
+</template>
+
+<template name="court-grid">
+  <scroll-view class="calendar {{customer ? 'customer-grid' : ''}}" scroll-x scroll-y>
+    <view style="min-width:{{gridWidth}}px">
+      <view class="strip strip-head">
+        <view class="hour">时间</view>
+        <view class="court-head" wx:for="{{courts}}" wx:key="id">{{item.name}}</view>
+      </view>
+      <view class="strip" wx:for="{{rows}}" wx:for-item="row" wx:for-index="ri" wx:key="start">
+        <view class="hour">{{row.start}}</view>
+        <view wx:for="{{row.cells}}" wx:for-item="slot" wx:for-index="ci" wx:key="courtId"
+          class="slot {{slot.status}} {{slot.occupancyKind ? 'kind-' + slot.occupancyKind : ''}} {{selection && selection.courtId === slot.courtId && row.start >= selection.start && row.start < selection.end ? 'chosen' : ''}}"
+          aria-role="button" aria-label="{{courts[ci].name}}，{{row.start}}，{{slot.label}}"
+          aria-disabled="{{customer && (busy || slot.status !== 'free')}}"
+          data-row="{{ri}}" data-col="{{ci}}" bindtap="slot">{{slot.label}}</view>
+      </view>
+    </view>
+  </scroll-view>
+</template>

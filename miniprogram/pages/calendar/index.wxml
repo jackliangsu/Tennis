@@ -1,32 +1,33 @@
-<ops-shell id="ops-navigation" active="daily" current="calendar">
-<view class="page">
+<import src="../../templates/court-calendar.wxml"/>
+<ops-shell id="ops-navigation" fit-window="{{true}}" active="daily" current="{{slotMode === 'trial' ? 'trials' : (slotMode ? 'activities' : 'calendar')}}">
+<view class="page calendar-page">
   <view wx:if="{{!actor && error}}" class="error" bindtap="connect">{{error}} · 点此重试</view>
-  <view wx:elif="{{!actor}}" class="empty">正在读取场地日历…</view>
+  <view wx:elif="{{!actor}}" class="empty">正在读取场地时段…</view>
   <block wx:else>
-    <view class="card board">
-      <view class="between toolbar"><view class="section-title">场地日历</view><view class="row"><button class="step" data-days="-1" bindtap="shift">‹</button><picker mode="date" value="{{date}}" bindchange="date" aria-label="选择日期，当前 {{date}}">
+    <view class="card board {{!loading && !error && courts.length ? 'with-grid' : ''}}">
+      <view class="between toolbar"><view class="section-title">{{slotMode ? slotTitle : '场地预定'}}</view><view class="row"><button class="step" data-days="-1" bindtap="shift">‹</button><picker mode="date" value="{{date}}" bindchange="date" aria-label="选择日期，当前 {{date}}">
         <view class="date" hover-class="date-pressed">
           <view class="date-icon" aria-hidden="true"></view><text>{{date}}</text>
         </view>
       </picker><button class="step" data-days="1" bindtap="shift">›</button></view></view>
-      <view class="legend"><text><text class="dot free"></text>可订 {{counts.free || 0}}</text><text><text class="dot occupied"></text>占用 {{counts.occupied || 0}}</text><text><text class="dot held"></text>待支付 {{counts.held || 0}}</text><text><text class="dot blocked"></text>停用 {{counts.blocked || 0}}</text><button class="price-link" bindtap="viewPrices">查看价格 ›</button></view>
+      <template is="court-legend" data="{{counts,kindLegend,showPriceLink:!slotMode,hideOccupancy:loading || error || !courts.length}}"/>
       <view wx:if="{{error}}" class="error" bindtap="refresh">{{error}} · 点此重试</view>
       <view wx:elif="{{loading}}" class="empty">正在读取场地…</view>
-      <scroll-view wx:elif="{{courts.length}}" class="calendar" scroll-x scroll-y>
-        <view style="min-width:{{gridWidth}}px"><view class="strip strip-head"><view class="hour">时间</view><view class="court-head" wx:for="{{courts}}" wx:key="id">{{item.name}}</view></view>
-        <view class="strip" wx:for="{{rows}}" wx:for-item="row" wx:for-index="ri" wx:key="start"><view class="hour">{{row.start}}</view>
-          <view wx:for="{{row.cells}}" wx:for-item="slot" wx:for-index="ci" wx:key="courtId" class="slot {{slot.status}}" data-row="{{ri}}" data-col="{{ci}}" bindtap="slot">{{slot.label}}</view>
-        </view></view>
-      </scroll-view>
+      <block wx:elif="{{courts.length}}">
+        <template is="court-grid" data="{{courts,rows,gridWidth,selection}}"/>
+      </block>
       <view wx:else class="empty">本店还没有场地。管理员可在「门店设置 → 场地管理」添加第一片场地。</view>
     </view>
-    <view wx:if="{{courts.length && actor.role !== 'desk'}}" class="row"><button class="secondary" bindtap="toggleBlock">{{blockOpen?'取消':'临时停场'}}</button></view>
-    <view wx:if="{{blockOpen}}" class="card"><view class="section-title">临时停场</view><view class="form-grid">
-      <view><text class="label">场地</text><picker range="{{courts}}" range-key="name" value="{{blockCourt}}" data-key="blockCourt" bindchange="input"><view class="select">{{courts[blockCourt].name}}</view></picker></view>
-      <view><text class="label">起始</text><picker range="{{times}}" value="{{blockStart}}" data-key="blockStart" bindchange="input"><view class="select">{{times[blockStart]}}</view></picker></view>
-      <view><text class="label">结束</text><picker range="{{times}}" value="{{blockEnd}}" data-key="blockEnd" bindchange="input"><view class="select">{{times[blockEnd]}}</view></picker></view>
-    </view><input placeholder="填写停场原因" value="{{reason}}" data-key="reason" bindinput="input"/><button class="danger gap" bindtap="block" disabled="{{busy}}">确认停场</button></view>
-    <view wx:if="{{closures.length}}" class="card"><view class="section-title">当日停场记录</view><view class="line" wx:for="{{closures}}" wx:key="id"><view>{{item.start}}–{{item.end}} · {{item.reason}}</view><view class="muted">{{item.status==='blocked'?'停用中':'已解除'}} · 受影响 {{item.affected.length}} 笔</view><view class="row gap"><button wx:for="{{item.affected}}" wx:for-item="a" wx:key="id" class="chip" bindtap="affected" data-id="{{a.id}}" data-kind="{{a.kind}}">{{a.start}} {{a.title}} ›</button><button wx:if="{{actor.role !== 'desk' && item.status==='blocked'}}" class="secondary" bindtap="unblock" data-id="{{item.id}}" disabled="{{busy}}">解除停场</button></view></view></view>
+    <view wx:if="{{slotMode}}" class="card">
+      <block wx:if="{{selection}}">
+        <view class="section-title">{{selection.courtName}}</view>
+        <view class="muted">{{date}} · {{selection.start}} 开始</view>
+        <text class="label">结束时间</text>
+        <picker range="{{ends}}" value="{{endIndex}}" bindchange="changeActivityEnd"><view class="select">{{selection.end}}</view></picker>
+      </block>
+      <view wx:else class="muted">点选场地的空闲时段作为开始时间。</view>
+      <view class="row gap"><button wx:if="{{selection}}" class="primary" bindtap="confirmActivitySlot">确认时段</button><button class="secondary" bindtap="cancelSelection">取消</button></view>
+    </view>
   </block>
 </view>
 </ops-shell>

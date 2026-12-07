@@ -1,4 +1,4 @@
-<view class="frame">
+<view class="frame {{fitWindow ? 'fit-window' : ''}}">
   <view class="mast {{merchantGroup ? 'mast-with-entry' : ''}}">
     <view class="mast-heading">
       <text class="merchant-name">{{merchantName}}</text>
@@ -28,7 +28,7 @@
         <button class="side-main {{active === group.id ? 'side-on' : ''}}" data-group="{{group.id}}" bindtap="navigate">
           <image class="nav-icon" src="/assets/nav-{{group.id}}.svg" mode="aspectFit" aria-hidden="true"/>{{group.title}}
         </button>
-        <view wx:if="{{active === group.id}}" class="side-children">
+        <view wx:if="{{active === group.id && group.items.length > 1}}" class="side-children">
           <button wx:for="{{group.items}}" wx:key="id" data-group="{{group.id}}" data-item="{{item.id}}" bindtap="navigate"
             class="side-link {{current === item.id ? 'link-on' : ''}}">{{item.title}}</button>
         </view>

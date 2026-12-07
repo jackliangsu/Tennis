@@ -37,7 +37,7 @@ test('停用门店暂停新业务，保留历史收退款、临时停场和其�
   await h.run('booking.block', {...visit, start:'10:00', end:'10:30', reason:'维修'})
   await h.run('management.disableStore')
   // A stale profile edit must preserve the latest operating status.
-  await h.run('management.saveStore', {id:'a', name:'A 店', address:'体育路 1 号', enabled:true})
+  await h.run('management.saveStore', {id:'a', name:'A 店', enabled:true})
   const employee = {actor:{id:'clerk-a', role:'desk', storeId:'a'}}
   assert.equal((await h.run('session.open', {}, employee)).stores[0].enabled, false)
   const closed = await h.run('booking.calendar', {date}, employee)

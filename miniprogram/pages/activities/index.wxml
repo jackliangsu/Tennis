@@ -1,7 +1,7 @@
 <ops-shell id="ops-navigation" active="daily" current="{{section==='trial'?'trials':'activities'}}">
 <view class="page activities-page">
   <block wx:if="{{!editor && !activity}}">
-    <view class="title">{{section === 'trial' ? '私教体验课' : '活动场次'}}</view>
+    <view class="title">{{listTitle}}</view>
     <view class="list-head">
       <picker mode="date" value="{{date}}" bindchange="dateChange"><view class="date-select">{{date}} ▾</view></picker>
       <button wx:if="{{storeEnabled && (section === 'trial' || admin)}}" class="primary compact" data-type="{{section === 'trial' ? 'createTrial' : 'create'}}" bindtap="openEditor">{{section === 'trial' ? '安排体验课' : '发布场次'}}</button>
@@ -15,7 +15,7 @@
         <view class="split meta"><text>¥{{item.feeText}} / 人</text><text>已报 {{item.confirmedCount}} / {{item.capacity}} 人 ›</text></view>
         <view wx:if="{{item.needsDecision}}" class="notice">未达最低人数，待决定是否举行</view>
       </view>
-      <view class="card empty" wx:if="{{!activities.length && !loading}}">当天暂无活动场次</view>
+      <view class="card empty" wx:if="{{!activities.length && !loading}}">当天暂无{{listTitle}}</view>
     </block>
     <block wx:else>
       <view class="filters">
@@ -77,26 +77,22 @@
   <block wx:if="{{editor}}">
     <button class="back" bindtap="closeEditor" disabled="{{working}}">‹ 返回</button>
     <view class="card">
-      <view class="title">{{editor === 'create' ? '发布活动场次' : editor === 'createTrial' ? '安排私教体验课' : editor === 'enroll' ? '前台代报名' : editor === 'cancel' ? '取消整场活动' : editor === 'cancelOrder' ? '取消报名订单' : '取消体验课'}}</view>
+      <view class="title">{{editor === 'create' ? '发布活动场次' : editor === 'createTrial' ? '安排体验课' : editor === 'enroll' ? '前台代报名' : editor === 'cancel' ? '取消整场活动' : editor === 'cancelOrder' ? '取消报名订单' : '取消体验课'}}</view>
 
+      <block wx:if="{{editor === 'create' || editor === 'createTrial'}}">
+        <view class="split gap"><view><view class="section-title">{{form.courtName}}</view><view class="muted">{{form.date}} · {{form.start}}–{{form.end}}</view></view>
+          <button class="secondary compact" bindtap="selectActivitySlot" disabled="{{working}}">重选时段</button></view>
+      </block>
       <block wx:if="{{editor === 'create'}}">
         <view class="label">活动类型</view>
         <view class="switcher"><button wx:for="{{kinds}}" wx:key="id" data-id="{{item.id}}" bindtap="pickKind" class="{{form.kind === item.id ? 'selected' : ''}}">{{item.name}}</button></view>
         <view class="label">场次名称</view><input class="field" value="{{form.title}}" data-key="title" maxlength="80" bindinput="input" placeholder="填写场次名称"/>
       </block>
 
-      <block wx:if="{{editor === 'create' || editor === 'createTrial'}}">
-        <view class="label">上场日期</view><picker mode="date" value="{{form.date}}" data-key="date" bindchange="input"><view class="field">{{form.date}} ▾</view></picker>
-        <view class="label">场地</view><picker range="{{courts}}" range-key="name" data-key="courtId" bindchange="choose"><view class="field">{{form.courtName || '请先配置本店场地'}} ▾</view></picker>
-        <view class="label">开始 / 结束时间</view><view class="time-row">
-          <picker range="{{times}}" data-key="start" bindchange="choose"><view class="field">{{form.start}} ▾</view></picker>
-          <picker range="{{endTimes}}" data-key="end" bindchange="choose"><view class="field">{{form.end}} ▾</view></picker>
-        </view>
-        <block wx:if="{{form.kind === 'group' || editor === 'createTrial'}}">
-          <view class="label">授课教练</view><view class="tools"><picker class="grow" range="{{coaches}}" range-key="name" data-key="coachId" bindchange="choose"><view class="field">{{form.coachName || '请先配置本店教练'}} ▾</view></picker>
-          <button class="secondary compact" bindtap="checkCoach">查看忙闲</button></view>
-          <view wx:if="{{busyRows}}" class="notice"><view wx:if="{{!busyRows.length}}">当天暂无已占用时段</view><view wx:for="{{busyRows}}" wx:key="start">{{item.start}}–{{item.end}} · {{item.title || '不可用'}}</view></view>
-        </block>
+      <block wx:if="{{(editor === 'create' && form.kind === 'group') || editor === 'createTrial'}}">
+        <view class="label">授课教练</view><view class="tools"><picker class="grow" range="{{coaches}}" disabled="{{!coaches.length}}" range-key="name" data-key="coachId" bindchange="choose"><view class="field">{{form.coachName || (coaches.length ? '请选择教练' : '本店暂无已启用教练')}} ▾</view></picker>
+          <button class="secondary compact" bindtap="checkCoach" disabled="{{!form.coachId}}">查看忙闲</button></view>
+        <view wx:if="{{busyRows}}" class="notice"><view wx:if="{{!busyRows.length}}">当天暂无已占用时段</view><view wx:for="{{busyRows}}" wx:key="start">{{item.start}}–{{item.end}} · {{item.title || '不可用'}}</view></view>
       </block>
 
       <block wx:if="{{editor === 'create'}}">
@@ -107,7 +103,7 @@
           <picker mode="date" value="{{form.cutoffDate || form.date}}" data-key="cutoffDate" bindchange="input"><view class="field">{{form.cutoffDate || form.date}} ▾</view></picker>
           <picker mode="time" value="{{form.cutoffTime || form.start}}" data-key="cutoffTime" bindchange="input"><view class="field">{{form.cutoffTime || form.start}} ▾</view></picker>
         </view>
-        <button class="primary submit" data-op="create" bindtap="save" loading="{{working}}" disabled="{{working}}">发布并占用场地</button>
+        <button class="primary submit" data-op="create" bindtap="save" loading="{{working}}" disabled="{{working || (form.kind === 'group' && !form.coachId)}}">发布并占用场地</button>
       </block>
 
       <block wx:if="{{editor === 'enroll'}}">
@@ -139,7 +135,7 @@
         <view wx:else>{{methods[0].name}}</view>
         <block wx:if="{{editor === 'createTrial'}}"><view class="label">线下实收（元）</view><input class="field" value="{{form.received}}" type="digit" data-key="received" bindinput="input" placeholder="免费体验填 0"/></block>
         <block wx:if="{{editor === 'createTrial'}}"><view class="label">备注（选填）</view><input class="field" value="{{form.note}}" data-key="note" maxlength="200" bindinput="input" placeholder="可填写体验需求"/></block>
-        <button class="primary submit" data-op="{{editor}}" bindtap="save" loading="{{working}}" disabled="{{working}}">{{editor === 'createTrial' ? '确认安排体验课' : methods[methodIndex].id === 'balance' ? '扣减余额并报名' : '确认已全额收款并报名'}}</button>
+        <button class="primary submit" data-op="{{editor}}" bindtap="save" loading="{{working}}" disabled="{{working || (editor === 'createTrial' && !form.coachId)}}">{{editor === 'createTrial' ? '确认安排体验课' : methods[methodIndex].id === 'balance' ? '扣减余额并报名' : '确认已全额收款并报名'}}</button>
       </block>
 
       <block wx:if="{{editor === 'cancel' || editor === 'cancelTrial' || editor === 'cancelOrder'}}">

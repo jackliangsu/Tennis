@@ -1,0 +1,75 @@
+<ops-shell active="{{library ? 'merchant' : 'settings'}}" current="{{library ? 'skins' : 'storeSkin'}}">
+  <view class="page skins">
+    <view class="skin-heading between">
+      <view>
+        <view class="title">{{library ? '皮肤库' : '门店皮肤'}}</view>
+        <text wx:if="{{allowed && ready}}" class="muted">{{library ? '已入库的皮肤可供各门店使用。' : '当前使用 · ' + activeName + '（版本 ' + activeRevision + '）'}}</text>
+      </view>
+      <button wx:if="{{canImport && ready}}" class="{{editorOpen ? 'secondary' : 'primary'}}" disabled="{{busy}}" bindtap="toggleEditor">{{editorOpen ? '收起导入' : '导入皮肤'}}</button>
+    </view>
+    <view wx:if="{{loading}}" class="empty">正在读取皮肤库…</view>
+    <view wx:if="{{error}}" class="error row" aria-live="assertive">
+      <text>{{error}}</text>
+      <button wx:if="{{!ready || !allowed}}" class="secondary" bindtap="onShow">重新加载</button>
+    </view>
+    <block wx:if="{{allowed && ready}}">
+      <view wx:if="{{canImport && editorOpen}}" class="card skin-editor">
+        <view class="between"><label class="section-title" for="skin-code">皮肤代码</label>
+          <button class="chip" bindtap="toggleSample">{{showSample ? '收起示例' : '查看示例'}}</button></view>
+        <view wx:if="{{showSample}}" class="sample">
+          <text selectable="true" class="sample-code">{{sample}}</text>
+          <button class="chip" bindtap="copySample">复制示例</button>
+        </view>
+        <text class="muted">JSON 格式，最大 16 KiB</text>
+        <textarea id="skin-code" class="code" value="{{code}}" placeholder="粘贴 JSON 格式的皮肤代码" disabled="{{busy}}" maxlength="-1" bindinput="editCode"/>
+        <view class="row">
+          <button class="secondary" disabled="{{busy || !code}}" bindtap="validateCode">校验代码</button>
+          <text wx:if="{{isDraft}}" class="muted" aria-live="polite">已校验，可预览后导入</text>
+        </view>
+      </view>
+      <view class="skin-workspace">
+        <view class="card library-panel">
+          <view class="section-title panel-heading">选择皮肤</view>
+          <button wx:for="{{rows}}" wx:key="id"
+            class="skin-option {{!isDraft && selection.id === item.id ? 'chosen' : ''}}"
+            hover-class="pressed" disabled="{{busy}}" data-id="{{item.id}}" bindtap="choose"
+            aria-label="{{item.name}}，版本{{item.revision}}{{activeId === item.id ? '，本店使用中' : ''}}">
+            <view class="swatch" aria-hidden="true">
+              <view style="background-color:{{item.primary}}"/><view style="background-color:{{item.accent}}"/><view style="background-color:{{item.soft}}"/>
+            </view>
+            <view class="option-label">
+              <text class="option-name">{{item.name}}</text>
+              <text class="muted">版本 {{item.revision}}{{activeId === item.id ? ' · 本店使用中' : ''}}</text>
+            </view>
+            <view class="radio-mark {{!isDraft && selection.id === item.id ? 'radio-on' : ''}}" aria-hidden="true"></view>
+          </button>
+          <view wx:if="{{!rows.length}}" class="empty">暂无可选皮肤</view>
+        </view>
+        <view wx:if="{{selection}}" class="card selection-panel">
+          <view class="muted">{{isDraft ? '待导入皮肤' : '预览皮肤'}}</view>
+          <view class="selected-title">{{selection.name}}</view>
+          <view class="specimen" style="{{selection.style}}">
+            <view class="specimen-bar">
+              <text>场地预订</text>
+              <text class="specimen-tag">状态示例</text>
+            </view>
+            <view class="specimen-controls">
+              <view class="state-row">
+                <text class="state available">可预订</text>
+                <text class="state selected">已选择</text>
+                <text class="state unavailable">已满</text>
+              </view>
+              <view class="example-button" aria-label="确认预订按钮样式示例">确认预订</view>
+            </view>
+          </view>
+          <view class="row panel-actions">
+            <button class="secondary" disabled="{{busy}}" bindtap="previewHome">预览本店首页</button>
+            <button wx:if="{{isDraft && canImport}}" class="primary" disabled="{{busy}}" bindtap="importSkin">确认导入皮肤库</button>
+            <button wx:elif="{{library}}" class="primary" disabled="{{busy}}" bindtap="openStore">前往门店应用</button>
+            <button wx:else class="primary" disabled="{{busy || activeId === selection.id}}" bindtap="applySkin">{{activeId === selection.id ? '本店使用中' : '应用到本店'}}</button>
+          </view>
+        </view>
+      </view>
+    </block>
+  </view>
+</ops-shell>

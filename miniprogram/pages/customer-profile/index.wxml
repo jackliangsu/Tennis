@@ -1,0 +1,52 @@
+<page-meta page-style="{{themePageStyle}}"/>
+<view class="customer-theme" style="{{themeStyle}}">
+  <view class="profile">
+    <view wx:if="{{loading}}" class="empty">正在读取会员资料…</view>
+    <view wx:elif="{{error}}" class="error" bindtap="refresh">{{error}} · 点此重试</view>
+    <button wx:elif="{{!member}}" class="menu edit-link" bindtap="orders">我的订单与报名 <text>›</text></button>
+    <block wx:else>
+      <view class="pass">
+        <view class="between"><view class="member-identity"><image wx:if="{{member.avatar}}" class="member-avatar" src="{{member.avatar}}" mode="aspectFill"/><text class="section-title">{{member.name}}</text></view><text>{{member.level}}{{member.expired ? '（已到期）' : ''}}</text></view>
+        <view class="number" selectable="true">会员编号　{{member.number}}</view>
+        <text wx:if="{{member.expiresOn}}">等级有效期至 {{member.expiresOn}}</text>
+        <view class="number">可提前 {{terms.advanceDays}} 天订场</view><view class="pass-terms">{{benefits}}</view>
+        <view class="pass-balance"><text>可用余额（元）</text><view class="money-large">{{balance}}</view></view>
+      </view>
+      <button wx:if="{{!editing}}" class="menu edit-link" bindtap="editProfile">编辑个人资料 <text>›</text></button>
+      <form wx:else class="card profile-editor" bindsubmit="saveProfile">
+        <view class="section-title">编辑个人资料</view>
+        <button class="avatar-picker" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{busy}}">
+          <image class="member-avatar" src="{{avatarPath || member.avatar}}" mode="aspectFill"/><text>更换头像</text>
+        </button>
+        <label for="member-nickname" class="label">昵称</label>
+        <input id="member-nickname" name="nickname" type="nickname" maxlength="40" value="{{draftName}}" disabled="{{busy}}" bindinput="nicknameInput" bindnicknamereview="reviewNickname"/>
+        <view wx:if="{{profileHint}}" class="error gap">{{profileHint}}</view>
+        <view class="controls gap"><button class="primary" form-type="submit" loading="{{busy}}" disabled="{{busy}}">保存</button><button class="secondary" bindtap="cancelEdit" disabled="{{busy}}">取消</button></view>
+      </form>
+      <navigator class="menu" url="/pages/customer-orders/index{{storeQuery}}">我的订单与报名 <text>›</text></navigator>
+      <navigator wx:if="{{canTeach}}" class="menu" url="/pages/customer-teaching/index{{storeQuery}}">我的教学 <text>›</text></navigator>
+      <view class="tabs"><button data-tab="courses" bindtap="selectTab" class="{{tab==='courses'?'selected':''}}">我的课程</button><button data-tab="lessons" bindtap="selectTab" class="{{tab==='lessons'?'selected':''}}">排课记录</button><button data-tab="balances" bindtap="selectTab" class="{{tab==='balances'?'selected':''}}">余额明细</button><button data-tab="levels" bindtap="selectTab" class="{{tab==='levels'?'selected':''}}">等级记录</button></view>
+      <block wx:if="{{tab==='courses'}}">
+        <view wx:if="{{!holdings.length}}" class="empty">暂无个人课程</view>
+        <view wx:for="{{holdings}}" wx:key="id" class="card">
+          <view class="between"><text class="section-title">{{item.name}}</text><text>{{item.revoked ? '已收回' : '剩余 ' + item.remainingHours + ' 课时'}}</text></view>
+          <view class="muted">{{item.storeName}} · 共 {{item.totalHours}} 课时</view><view class="muted">{{item.startsOn}} 至 {{item.expiresOn}}</view>
+          <button class="secondary gap" data-id="{{item.id}}" bindtap="toggle">{{expanded === item.id ? '收起明细' : '变动明细'}}</button>
+          <block wx:if="{{expanded===item.id}}">
+            <view wx:if="{{!item.changes.length}}" class="muted">暂无变动记录</view>
+            <view wx:for="{{item.changes}}" wx:for-item="row" wx:key="id" class="line"><view>{{row.label}} · {{row.before}} → {{row.after}} 课时</view><view wx:if="{{row.expiresOn}}" class="muted">有效期 {{row.beforeExpiry ? row.beforeExpiry + ' → ' : ''}}{{row.expiresOn}}</view><view class="muted">{{row.time}}　{{row.note}}</view></view>
+          </block>
+        </view>
+      </block>
+      <block wx:elif="{{tab==='lessons'}}"><view wx:if="{{!lessons.length}}" class="empty">暂无排课记录</view>
+        <view wx:for="{{lessons}}" wx:key="id" class="card"><view class="between"><text>{{item.title}}</text><text>{{item.status==='cancelled'?'已取消':'已安排'}}</text></view><view class="muted">{{item.date}}　{{item.start}}–{{item.end}}</view><view class="muted">{{item.storeName}} · {{item.courtName}} · {{item.coachName}} · {{item.hours}} 课时</view></view>
+      </block>
+      <block wx:elif="{{tab==='balances'}}"><view wx:if="{{!balances.length}}" class="empty">暂无余额变动</view>
+        <view wx:for="{{balances}}" wx:key="id" class="card"><view class="between"><text>{{item.note || '余额变动'}}</text><text class="amount">{{item.delta}} 元</text></view><view class="muted">{{item.time}} · {{item.storeName}}</view><view wx:if="{{item.after!==''}}" class="muted">变动后余额 ¥{{item.after}}</view></view>
+      </block>
+      <block wx:else><view wx:if="{{!memberships.length}}" class="empty">暂无等级调整</view><view wx:for="{{memberships}}" wx:key="id" class="card"><view>{{item.previous}} → {{item.level}}</view><view class="muted">{{item.time}} · {{item.storeName}} · 有效期至 {{item.expiresOn}}</view></view></block>
+    </block>
+    <member-registration theme-style="{{themeStyle}}" id="registration-prompt" bindregistered="refresh"/>
+    <navigator class="staff" url="/pages/dashboard/index">运营后台 ›</navigator>
+  </view>
+</view>

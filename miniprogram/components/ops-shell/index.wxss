@@ -120,6 +120,23 @@
 .nav-icon { width: 19px; height: 19px; flex: none; }
 .dock-on { color: #164832; font-weight: 700; }
 .dock-on .icon-pad { background: #e0edce; }
+.fit-window {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+.fit-window .mast, .fit-window .subnav { flex: none; }
+.fit-window .layout { flex: 1; min-height: 0; }
+.fit-window .workspace {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+@media (max-width: 759px) {
+  .fit-window .layout { display: flex; flex-direction: column; }
+  .fit-window .workspace { flex: 1; }
+}
 @media (max-width: 365px) {
   .subnav:not(.subnav-many) { flex-wrap: wrap; }
   .subnav:not(.subnav-many) .subitem { flex: 1 0 30%; }
@@ -132,6 +149,9 @@
   .mast-action { grid-area: 1 / 3; }
   .layout { margin-top: 18px; }
   .signed-in { display: grid; grid-template-columns: 196px minmax(0,1fr); gap: 20px; align-items: start; padding: 0; }
+  .fit-window .signed-in { grid-template-rows: minmax(0, 1fr); }
+  .fit-window .workspace { align-self: stretch; }
+  .fit-window .sidebar { max-height: 100%; overflow-y: auto; }
   .sidebar { position: sticky; top: 12px; display: block; padding: 9px; border: 1px solid #dce4db; border-radius: 12px; background: white; }
   .side-group + .side-group { margin-top: 4px; }
   .side-main, .side-link { display: flex; align-items: center; width: 100%; min-height: 41px; text-align: left; cursor: pointer; border-radius: 7px; }

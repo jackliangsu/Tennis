@@ -22,7 +22,7 @@ test('front desk reaches calendars, enrollments, trial lessons, orders and membe
   assert.deepEqual(groupsForRole(null),[])
   const groups = groupsForRole('desk')
   assert.deepEqual(ids(groups),['daily','members'])
-  assert.deepEqual(ids(groups[0].items),['dashboard','calendar','activities','trials','orders'])
+  assert.deepEqual(ids(groups[0].items),['dashboard','calendar','activities','trials','orders','closures'])
   assert.deepEqual(ids(groups[1].items),['members'])
 })
 
@@ -33,13 +33,15 @@ test('administrator menus expose business reports and retain distinct settings d
     assert.deepEqual(ids(groups),role === 'merchant' ? [...sharedGroups,'merchant'] : sharedGroups)
     const settings = groups.find(g=>g.id === 'settings')
     assert.equal(groups.find(g=>g.id === 'daily').items[0].id,'dashboard')
-    assert.equal('/'+app.pages[0],groups[0].items[0].url)
+    assert.equal(groups.find(g=>g.id === 'daily').items.at(-1).id,'closures')
+    assert.equal(app.pages[0],'pages/customer-home/index')
+    assert.equal(groups[0].items[0].url,'/pages/dashboard/index')
     assert.equal(groups.find(g=>g.id === 'reports').items[0].id,'report')
-    assert.deepEqual(ids(settings.items),['courts','courses','staff','ruleView'])
+    assert.deepEqual(ids(settings.items),['homeSettings','storeSkin','courts','coaches','courses','staff','ruleView'])
     if (role === 'merchant') {
       const merchant = groups.find(g=>g.id === 'merchant')
       assert.equal(merchant.title,'商户管理')
-      assert.deepEqual(ids(merchant.items),['store','rules','people','merchantReport','merchantAudit'])
+      assert.deepEqual(ids(merchant.items),['store','merchantProfile','rules','people','skins','merchantReport','merchantAudit'])
       assert.ok(fs.existsSync(path.join(root,'assets/nav-merchant.svg')))
     }
   }
@@ -76,6 +78,7 @@ test('every menu destination is registered and routes to its intended group and 
       } else {
         assert.equal(state.data.section,group.id)
         assert.equal(state.data.tab,item.id)
+        assert.equal(state.data.pageTitle,item.title)
       }
     }
   }
@@ -99,7 +102,7 @@ test('商户管理员从页头进入商户功能并返回门店概览，其他�
   shell.setData({active:'merchant',current:'store'})
   shell.syncSession()
   assert.equal(shell.data.merchantView,true)
-  assert.deepEqual(ids(shell.data.items),['store','rules','people','merchantReport','merchantAudit'])
+  assert.deepEqual(ids(shell.data.items),['store','merchantProfile','rules','people','skins','merchantReport','merchantAudit'])
   for (const item of shell.data.items) {
     navigate('merchant',item.id)
     assert.equal(visited.pop(),item.url)
@@ -149,4 +152,23 @@ test('switching stores from an order or checkout discards old-store details and 
     assert.equal(session.storeId,'b')
     assert.deepEqual(navigations.slice(count),[expected])
   }
+})
+
+test('在门店皮肤中切店进入目标门店的皮肤页', t => {
+  const api = require('../miniprogram/utils/api')
+  const session = {actor:{role:'merchant'},stores:[{id:'a',name:'A 店'},{id:'b',name:'B 店'}],storeId:'a'}
+  t.mock.method(api,'session',()=>session)
+  t.mock.method(api,'selectStore',id=>{ session.storeId = id })
+  const visited = []
+  global.getCurrentPages = () => [{route:'pages/skins/index',data:{busy:false}}]
+  global.wx = {reLaunch({url,complete}) { visited.push(url); complete() }}
+  t.after(() => { delete global.getCurrentPages; delete global.wx })
+  const page = fs.readFileSync(path.join(root,'pages/skins/index.wxml'),'utf8')
+  assert.ok(page.includes("current=\"{{library ? 'skins' : 'storeSkin'}}\""))
+  const shell = createShell('settings','storeSkin')
+  shell.syncSession()
+  shell.navigate({currentTarget:{dataset:{group:'settings',item:'storeSkin'}}})
+  shell.changeStore({detail:{value:'1'}})
+  assert.equal(session.storeId,'b')
+  assert.deepEqual(visited,['/pages/skins/index?mode=store','/pages/skins/index?mode=store'])
 })

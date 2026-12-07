@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "临时停场",
+  "usingComponents": {
+    "ops-shell": "/components/ops-shell/index"
+  }
+}

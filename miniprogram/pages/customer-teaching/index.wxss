@@ -1,0 +1,10 @@
+@import "../../templates/customer-theme.wxss";
+.teaching{max-width:720px;margin:auto;padding:18px 16px 40px}
+.mast{background:var(--skin-header);padding:24px;border-radius:var(--skin-radius);color:var(--skin-on-header)}
+.store{font-family:var(--skin-heading-font);font-size:24px;font-weight:650}.coach{margin-top:8px;font-size:14px;color:var(--skin-on-header)}
+.toolbar,.tabs,.session{display:flex;align-items:center;gap:12px}.toolbar{justify-content:space-between;margin:18px 0}
+.tabs{border-bottom:1px solid var(--skin-line);margin-bottom:5px}.tabs button{margin:0;padding:8px 1px;border-radius:0;background:transparent;color:var(--skin-muted);font-size:16px;line-height:1.6}
+.tabs .active{color:var(--skin-text);border-bottom:3px solid var(--skin-primary);font-weight:650}
+.session{align-items:flex-start;padding:18px 0;border-bottom:1px solid var(--skin-line)}
+.when,.session-body{display:flex;flex-direction:column;align-items:flex-start}.when{min-width:54px;font-size:19px;font-weight:650;font-variant-numeric:tabular-nums}.session-body{gap:3px}
+.caption{font-size:13px;color:var(--skin-muted)}.form .label{margin-top:14px}

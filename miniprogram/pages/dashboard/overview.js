@@ -21,26 +21,41 @@ function summarizeCourts(schedule, date, now) {
   return {slots, courts}
 }
 
+function summarizeActivities(rows) {
+  const active = rows.filter(row => row.status === 'open')
+  const activityCounts = {group:0, open:0, event:0}
+  for (const row of active) {
+    if (Object.prototype.hasOwnProperty.call(activityCounts, row.kind)) activityCounts[row.kind]++
+  }
+  return {activities:active.length, activityCounts}
+}
+
 async function readOverview(session) {
   const {storeId, today:date} = session
   const scope = {storeId}
+  let overview
   try {
-    return await api.call('dashboard.overview', {}, scope)
+    overview = await api.call('dashboard.overview', {}, scope)
   } catch (error) {
     // Only older cloud deployments lack this action. All other errors must reach the caller.
     if (!error.definitive || error.message !== '未知操作' || !date || api.session().storeId !== storeId) throw error
+  }
+  if (overview) {
+    if (overview.activityCounts) return overview
+    const rows = overview.activities === 0 ? [] : await api.call('activities.list', {date:overview.date}, scope)
+    return {...overview, ...summarizeActivities(rows)}
   }
   const admin = ['manager','merchant'].includes(session.actor.role)
   const [schedule, bookings, activities, trials, totals] = await Promise.all([
     api.call('booking.calendar', {date}, scope),
     api.call('booking.orders', {date, business:'booking', status:'confirmed'}, scope).then(rows => rows.length),
-    api.call('activities.list', {date}, scope).then(rows => rows.filter(row => row.status === 'open').length),
+    api.call('activities.list', {date}, scope).then(summarizeActivities),
     api.call('activities.trialList', {date}, scope).then(list => list.arranged),
     admin ? api.call('booking.report', {date}, scope).then(report => report.totals) : null
   ])
   const now = Date.now()
   return {
-    storeId, date, updatedAt:now, bookings, activities, trials,
+    storeId, date, updatedAt:now, bookings, ...activities, trials,
     ...summarizeCourts(schedule, date, now),
     finance:totals ? {...totals, received:totals.wechat + totals.offline} : null
   }

@@ -5,4 +5,12 @@ function requireStoreAddress(value) {
   return address
 }
 
-module.exports = { requireStoreAddress }
+function navigationPoint(value) {
+  if (!value) return null
+  const {latitude, longitude} = value
+  if (!Number.isFinite(latitude) || Math.abs(latitude) > 90 ||
+      !Number.isFinite(longitude) || Math.abs(longitude) > 180 || (latitude === 0 && longitude === 0)) return null
+  return {latitude, longitude}
+}
+
+module.exports = { requireStoreAddress, navigationPoint }

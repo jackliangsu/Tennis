@@ -1,0 +1,8 @@
+<template name="customer-quote">
+  <view class="line between" wx:for="{{quote.segments}}" wx:key="start"><text>{{item.start}} – {{item.end}}</text><text>¥{{item.priceText}}</text></view>
+  <view class="between gap"><text>原价</text><text>¥{{quote.originalText}}</text></view>
+  <view wx:if="{{quote.discount < 100}}" class="between muted"><text>会员优惠（{{quote.discount}}% 计价）</text><text>−¥{{quote.saving}}</text></view>
+  <view class="between total"><text>应付</text><text class="cost">¥{{quote.dueText}}</text></view>
+  <view class="meta gap">最晚可取消时间 {{quote.cancelText}}</view>
+  <view class="meta">提交后保留 5 分钟，请在时限内完成支付。</view>
+</template>

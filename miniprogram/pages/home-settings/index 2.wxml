@@ -1,0 +1,81 @@
+<import src="../../templates/content-editor.wxml"/>
+<ops-shell active="settings" current="homeSettings">
+  <view class="page home-settings">
+    <view class="title">首页运营</view>
+    <view wx:if="{{allowed}}" class="row tabs">
+      <button wx:for="{{tabs}}" wx:key="id" class="{{section === item.id ? 'primary' : 'secondary'}}" data-id="{{item.id}}" disabled="{{busy}}" bindtap="changeTab">{{item.name}}</button>
+    </view>
+    <view wx:if="{{loading}}" class="empty">正在读取门店配置…</view>
+    <view wx:if="{{error}}" class="error">
+      <text>{{error}}</text>
+      <button wx:if="{{conflict}}" class="chip" bindtap="reload">重新载入</button>
+      <button wx:elif="{{!ready || !allowed}}" class="chip" bindtap="retry">重新连接</button>
+    </view>
+    <block wx:if="{{allowed && ready}}">
+      <block wx:if="{{section === 'banners'}}">
+        <view wx:for="{{form.rows}}" wx:for-item="banner" wx:for-index="i" wx:key="uiKey" class="card">
+          <view class="between"><view class="section-title">轮播图 {{i+1}}</view><template is="arrange" data="{{list:'rows',i,count:form.rows.length,busy}}"/></view>
+          <template is="photo" data="{{src:banner.image,path:'form.rows['+i+'].image',busy}}"/>
+          <text class="label">图片描述</text><input value="{{banner.description}}" disabled="{{busy}}" maxlength="500" data-path="form.rows[{{i}}].description" bindinput="input"/>
+          <view class="columns">
+            <view><text class="label">跳转目标</text>
+              <picker range="{{targets}}" range-key="name" value="{{banner.typeIndex || 0}}" disabled="{{busy}}" data-i="{{i}}" bindchange="selectTarget">
+                <view class="select">{{targets[banner.typeIndex || 0].name}} ⌄</view>
+              </picker></view>
+            <view wx:if="{{banner.target !== 'none'}}"><text class="label">{{banner.target === 'article' ? '选择文章' : '选择场次'}}</text>
+              <picker range="{{banner.target === 'article' ? articles : bookable}}" range-key="name" value="{{banner.choiceIndex || 0}}" disabled="{{busy}}" data-i="{{i}}" bindchange="selectLink">
+                <view class="select">{{banner.targetName || (banner.target === 'article' ? '请选择文章' : '请选择场次')}} ⌄</view>
+              </picker>
+              <view wx:if="{{banner.invalid}}" class="warning">原目标已不可用，请重新选择。</view>
+              <view wx:elif="{{(banner.target === 'article' ? articles.length : bookable.length) === 1}}" class="muted">{{banner.target === 'article' ? '本店暂无已保存的场馆动态' : '本店暂无可报名且有余位的场次'}}</view>
+            </view>
+          </view>
+        </view>
+        <view wx:if="{{!form.rows.length}}" class="card empty">尚未设置轮播图</view>
+        <button class="secondary" disabled="{{busy}}" bindtap="addBanner">添加轮播图</button>
+      </block>
+
+      <block wx:elif="{{section === 'articles'}}">
+        <view wx:if="{{!articleOpen}}" class="card">
+          <view class="between"><view class="section-title">场馆动态</view><button class="secondary" disabled="{{busy}}" bindtap="openArticle">添加文章</button></view>
+          <view wx:for="{{records}}" wx:key="id" class="line between"><view><view>{{item.name}}</view><text class="muted">{{item.category}}</text></view>
+            <button class="chip" disabled="{{busy}}" data-id="{{item.id}}" bindtap="openArticle">编辑</button></view>
+          <view wx:if="{{!records.length}}" class="empty">暂无文章</view>
+        </view>
+        <view wx:else class="card">
+          <view class="between"><view class="section-title">{{articleId ? '编辑文章' : '添加文章'}}</view><button class="chip" bindtap="closeArticle" disabled="{{busy}}">返回列表</button></view>
+          <view class="columns"><view><text class="label">标题</text><input maxlength="100" disabled="{{busy}}" value="{{form.title}}" bindinput="input" data-path="form.title"/></view>
+            <view><text class="label">分类</text><input maxlength="50" placeholder="如：赛事回顾" disabled="{{busy}}" value="{{form.category}}" bindinput="input" data-path="form.category"/></view></view>
+          <text class="label">封面（选填）</text><template is="photo" data="{{src:form.cover,path:'form.cover',optional:true,busy}}"/>
+          <text class="label">文章正文</text>
+          <template is="blockEditor" data="{{blocks:form.blocks,path:'form.blocks',busy}}"/>
+          <text class="label">文末关联场次（选填）</text>
+          <picker range="{{activities}}" range-key="name" value="{{form.activityIndex || 0}}" disabled="{{busy}}" bindchange="selectLink"><view class="select">{{form.activityLabel || '无关联'}} ⌄</view></picker>
+          <button wx:if="{{articleId}}" class="danger gap" disabled="{{busy}}" bindtap="removeArticle">{{pendingRemoval ? '撤销移除' : '移除文章'}}</button>
+          <view wx:if="{{pendingRemoval}}" class="warning">点击保存后将移除这篇文章。</view>
+        </view>
+      </block>
+
+      <view wx:elif="{{section === 'guide'}}" class="card">
+        <view class="section-title">到店指南</view>
+        <text class="label">门店地址</text>
+        <view><text user-select="true">{{address || '请在商户管理 → 门店管理中补充地址'}}</text></view>
+        <view class="columns">
+          <view wx:for="{{guideFields}}" wx:key="key" class="{{item.key === 'facilities' ? 'guide-facilities' : ''}}">
+            <text class="label">{{item.label}}</text>
+            <textarea wx:if="{{item.key === 'facilities'}}" disabled="{{busy}}" value="{{form.facilities}}" maxlength="500" data-path="form.facilities" bindinput="input"/>
+            <input wx:else disabled="{{busy}}" value="{{form[item.key]}}" maxlength="500" data-path="form.{{item.key}}" bindinput="input"/>
+          </view>
+        </view>
+      </view>
+
+      <view wx:elif="{{section === 'contact'}}" class="card">
+        <view class="section-title">客服微信</view><text class="label">客服微信号</text>
+        <input value="{{form.wechat}}" disabled="{{busy}}" maxlength="80" data-path="form.wechat" bindinput="input"/>
+        <text class="label">客服二维码</text><template is="photo" data="{{src:form.qr,path:'form.qr',optional:true,busy}}"/>
+      </view>
+      <view wx:if="{{section !== 'articles' || articleOpen}}" class="save-row"><button class="primary" disabled="{{busy || !dirty || conflict}}" loading="{{busy}}" bindtap="save">保存</button>
+        <text wx:if="{{dirty}}" class="muted">有尚未保存的修改</text></view>
+    </block>
+  </view>
+</ops-shell>

@@ -1,0 +1,162 @@
+[
+  {
+    "id": "australian-open",
+    "name": "澳网 · 墨尔本蓝",
+    "schemaVersion": 1,
+    "revision": 1,
+    "base": "australian-open",
+    "tokens": {
+      "primary": "#1E2886",
+      "onPrimary": "#FFFFFF",
+      "accent": "#0091D2",
+      "pageBackground": "#F7FAFC",
+      "text": "#08183A",
+      "surface": "#FFFFFF",
+      "muted": "#50657A",
+      "line": "#D7E3EC",
+      "soft": "#EAF4FA",
+      "onSoft": "#163C60",
+      "header": "#FFFFFF",
+      "onHeader": "#111E54",
+      "tag": "#D9EFFA",
+      "onTag": "#155576",
+      "radius": 10,
+      "headingFont": "sans"
+    },
+    "home": {
+      "sectionOrder": [
+        "banner",
+        "shortcuts",
+        "upcoming",
+        "coaches",
+        "articles",
+        "guide",
+        "contact"
+      ],
+      "shortcutsStyle": "primary-first",
+      "upcomingStyle": "schedule",
+      "coachesStyle": "portraits",
+      "decoration": "slash"
+    }
+  },
+  {
+    "id": "roland-garros",
+    "name": "法网 · 巴黎红土",
+    "schemaVersion": 1,
+    "revision": 1,
+    "base": "roland-garros",
+    "tokens": {
+      "primary": "#944322",
+      "onPrimary": "#FFFFFF",
+      "accent": "#AB512B",
+      "pageBackground": "#FAF6EE",
+      "text": "#21392E",
+      "surface": "#FFFDF8",
+      "muted": "#625C50",
+      "line": "#DED6C6",
+      "soft": "#F2E5D4",
+      "onSoft": "#643819",
+      "header": "#174B39",
+      "onHeader": "#FFFFFF",
+      "tag": "#E7EDDF",
+      "onTag": "#284738",
+      "radius": 6,
+      "headingFont": "serif"
+    },
+    "home": {
+      "sectionOrder": [
+        "banner",
+        "shortcuts",
+        "articles",
+        "upcoming",
+        "coaches",
+        "guide",
+        "contact"
+      ],
+      "shortcutsStyle": "outline",
+      "upcomingStyle": "rows",
+      "coachesStyle": "list",
+      "decoration": "rule"
+    }
+  },
+  {
+    "id": "wimbledon",
+    "name": "温网 · 伦敦草地",
+    "schemaVersion": 1,
+    "revision": 1,
+    "base": "wimbledon",
+    "tokens": {
+      "primary": "#00543C",
+      "onPrimary": "#FFFFFF",
+      "accent": "#54278A",
+      "pageBackground": "#F7F8F3",
+      "text": "#1C3228",
+      "surface": "#FFFFFF",
+      "muted": "#55665C",
+      "line": "#D6DFD4",
+      "soft": "#EAF1E8",
+      "onSoft": "#274638",
+      "header": "#004B36",
+      "onHeader": "#FFFFFF",
+      "tag": "#EEE9F5",
+      "onTag": "#513476",
+      "radius": 6,
+      "headingFont": "serif"
+    },
+    "home": {
+      "sectionOrder": [
+        "banner",
+        "shortcuts",
+        "coaches",
+        "upcoming",
+        "articles",
+        "guide",
+        "contact"
+      ],
+      "shortcutsStyle": "outline",
+      "upcomingStyle": "schedule",
+      "coachesStyle": "portraits",
+      "decoration": "double-rule"
+    }
+  },
+  {
+    "id": "us-open",
+    "name": "美网 · 纽约硬地",
+    "schemaVersion": 1,
+    "revision": 1,
+    "base": "us-open",
+    "tokens": {
+      "primary": "#FFCF00",
+      "onPrimary": "#071D49",
+      "accent": "#1051A5",
+      "pageBackground": "#F4F7FC",
+      "text": "#071E49",
+      "surface": "#FFFFFF",
+      "muted": "#4F5F78",
+      "line": "#D4DEEC",
+      "soft": "#E5EDFA",
+      "onSoft": "#132E5E",
+      "header": "#082A78",
+      "onHeader": "#FFFFFF",
+      "tag": "#FFDC57",
+      "onTag": "#17294F",
+      "radius": 4,
+      "headingFont": "sans"
+    },
+    "home": {
+      "sectionOrder": [
+        "banner",
+        "shortcuts",
+        "upcoming",
+        "coaches",
+        "articles",
+        "guide",
+        "contact"
+      ],
+      "shortcutsStyle": "band",
+      "upcomingStyle": "rows",
+      "coachesStyle": "portraits",
+      "decoration": "band"
+    }
+  }
+]

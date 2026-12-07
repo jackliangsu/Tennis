@@ -1,0 +1,54 @@
+<page-meta page-style="{{themePageStyle}}"/>
+<import src="../../templates/customer-quote.wxml"/>
+<import src="../../templates/court-calendar.wxml"/>
+<view class="customer-theme" style="{{themeStyle}}">
+  <view class="shop booking-layout">
+    <view class="booking-toolbar">
+      <text class="venue-name">{{storeName || '预订场地'}}</text>
+      <scroll-view wx:if="{{dateOptions.length}}" class="date-strip" scroll-x enhanced show-scrollbar="{{false}}" scroll-into-view="{{dateAnchor}}" aria-label="可预订日期">
+        <view class="date-row">
+          <button wx:for="{{dateOptions}}" wx:key="date" id="day-{{item.date}}" data-date="{{item.date}}" bindtap="selectDate"
+            class="date-card {{item.date === date ? 'date-selected' : ''}}" disabled="{{busy}}"
+            aria-label="{{item.date}} {{item.weekday}}{{item.date === date ? '，已选中' : ''}}">
+            <text class="date-weekday">{{item.weekday}}</text>
+            <text class="date-number">{{item.monthDay}}</text>
+          </button>
+        </view>
+      </scroll-view>
+    </view>
+    <view class="booking-board">
+      <view wx:if="{{loading}}" class="calendar-state">正在读取场地…</view>
+      <view wx:elif="{{error}}" class="calendar-state"><text>{{error}}</text><button class="secondary" bindtap="refresh">重新加载</button></view>
+      <block wx:elif="{{rows.length}}">
+        <template is="court-legend" data="{{counts,kindLegend}}"/>
+        <template is="court-grid" data="{{rows,courts,selection,gridWidth,customer:true,busy}}"/>
+      </block>
+      <view wx:else class="calendar-state">本店暂未开放场地</view>
+    </view>
+    <view wx:if="{{selection}}" class="selection-dock">
+      <view class="selection-info">
+        <text class="selection-court">{{court.name}}</text>
+        <picker range="{{ends}}" value="{{endIndex}}" disabled="{{busy}}" bindchange="changeEnd" aria-label="开始 {{selection.start}}，更改结束时间，当前 {{selection.end}}">
+          <view class="time-range"><text>{{selection.start}} – {{selection.end}}</text><text class="edit-end">改结束时间</text><view class="chevron" aria-hidden="true"></view></view>
+        </picker>
+      </view>
+      <button wx:if="{{quoteError}}" class="secondary" bindtap="retryQuote">重新核价</button>
+      <button wx:else class="primary review-booking" bindtap="showDetails" disabled="{{!quote || busy}}">{{quote ? '¥' + quote.dueText + ' · 核对预订' : '正在核价…'}}</button>
+      <text wx:if="{{quoteError}}" class="quote-error">{{quoteError}}</text>
+    </view>
+    <text wx:elif="{{rows.length}}" class="booking-hint">每格 30 分钟，点选价格选择开始时段。</text>
+  </view>
+  <view wx:if="{{detailsOpen}}" class="review-overlay">
+    <view class="review-backdrop" bindtap="closeDetails" aria-hidden="true"></view>
+    <view class="shop booking-review" aria-role="dialog" aria-label="核对预订">
+      <view class="review-head">
+        <view><view class="section-title">核对预订</view><view class="meta">{{court.name}} · {{date}} · {{selection.start}}–{{selection.end}}</view></view>
+        <button class="close-review" bindtap="closeDetails" disabled="{{busy}}" aria-label="关闭明细">×</button>
+      </view>
+      <scroll-view wx:if="{{quote}}" scroll-y class="review-prices"><template is="customer-quote" data="{{quote}}"/></scroll-view>
+      <view wx:else class="empty">正在核价…</view>
+      <button class="primary wide" loading="{{busy}}" disabled="{{busy || !quote}}" bindtap="submit">提交订场</button>
+    </view>
+  </view>
+  <member-registration theme-style="{{themeStyle}}" id="registration-prompt" bindregistered="refresh"/>
+</view>

@@ -1,0 +1,36 @@
+{
+  "pages": [
+    "pages/customer-home/index",
+    "pages/customer-profile/index",
+    "pages/customer-content/index",
+    "pages/customer-booking/index",
+    "pages/customer-activities/index",
+    "pages/customer-orders/index",
+    "pages/customer-teaching/index",
+    "pages/dashboard/index",
+    "pages/calendar/index",
+    "pages/closures/index",
+    "pages/courts/index",
+    "pages/home-settings/index",
+    "pages/orders/index",
+    "pages/report/index",
+    "pages/activities/index",
+    "pages/management/index",
+    "pages/checkout/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "场馆工作台",
+    "navigationBarBackgroundColor": "#123c32",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f4f5ef"
+  },
+  "usingComponents": {
+    "ops-shell": "/components/ops-shell/index"
+  },
+  "requiredPrivateInfos": ["chooseLocation"],
+  "permission": {
+    "scope.userLocation": {"desc": "用于商户管理员在地图上选择门店的导航位置"}
+  },
+  "resizable": true,
+  "sitemapLocation": "sitemap.json"
+}

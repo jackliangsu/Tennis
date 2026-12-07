@@ -69,7 +69,7 @@ Page({
   onLoad(options = {}) {
     const merchantReport = options.section === 'merchant'
     this.setData({date:ui.viewDate(options.date), merchantReport, checking:merchantReport})
-    if (merchantReport) wx.setNavigationBarTitle({title:'跨店日报'})
+    if (merchantReport) wx.setNavigationBarTitle({title:'经营日报'})
   },
   async onShow() {
     const {merchantReport} = this.data

@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "活动场次",
+  "navigationBarBackgroundColor": "#FFFFFF",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#F7FAFC",
+  "usingComponents": {
+    "member-registration": "/components/member-registration/index"
+  }
+}

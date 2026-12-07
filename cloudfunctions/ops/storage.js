@@ -21,10 +21,10 @@ function staged(reader) {
       if (changes.has(key)) return copy(changes.get(key).value)
       return reader.get(collection, id)
     },
-    async list(collection, where = {}) {
-      const rows = new Map((await reader.list(collection, where)).map(row => [row.id, row]))
+    async list(collection, where = {}, idPrefix = '') {
+      const rows = new Map((await reader.list(collection, where, idPrefix)).map(row => [row.id, row]))
       for (const item of changes.values()) {
-        if (item.collection !== collection) continue
+        if (item.collection !== collection || !item.id.startsWith(idPrefix)) continue
         if (item.value && matches(item.value, where)) rows.set(item.id, copy(item.value))
         else rows.delete(item.id)
       }
@@ -62,12 +62,18 @@ function cloudStorage(database) {
       keyFor(name, id)
       return document(coll(database, name).doc(id), id)
     },
-    async list(name, filters = {}) {
+    async list(name, filters = {}, idPrefix = '') {
       const rows = []
       let cursor = ''
       for (;;) {
         const where = { ...filters }
-        if (cursor) where._id = database.command.gt(cursor)
+        if (idPrefix) {
+          // Generated document keys are ASCII; both bounds and ordering use the default _id index.
+          const lower = cursor ? database.command.gt(cursor) : database.command.gte(idPrefix)
+          where._id = lower.and(database.command.lt(idPrefix + '\uffff'))
+        } else if (cursor) {
+          where._id = database.command.gt(cursor)
+        }
         const { data } = await coll(database, name).where(where).orderBy('_id', 'asc').limit(100).get()
         for (const { _id, _openid, ...row } of data) {
           // Staff and financial records originate only from the server or the admin console.

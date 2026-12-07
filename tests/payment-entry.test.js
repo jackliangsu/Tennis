@@ -64,12 +64,23 @@ test('activity enrolment and trial editor submit the payment method available to
   await activity.save(tap({op:'enroll'}))
   const [, enrollment] = writes.mock.calls[1].arguments
   assert.deepEqual([enrollment.method,enrollment.memberId,enrollment.received], ['offline','',5000])
+  const slot = {storeId:'east', date:'2026-11-30', courtId:'court', courtName:'一号场', start:'13:00', end:'14:00'}
+  t.mock.method(api,'session',() => ({storeId:slot.storeId,actor:{role:'desk'}}))
+  activity.store = slot.storeId
+  activity.setData({section:'trial',storeEnabled:true,activity:null})
+  let picker
+  global.wx.navigateTo = options => {picker = options}
   for (const amount of ['0', '28.50']) {
     activity.openEditor(tap({type:'createTrial'}))
+    assert.match(picker.url,/mode=trial/)
+    assert.equal(activity.data.editor,'')
+    picker.events.activitySlot(slot)
+    assert.equal(activity.data.form.received,'0')
     activity.setData({'form.guestName':'体验访客','form.received':amount})
     assert.deepEqual(activity.data.methods.map(x => x.id), ['offline'])
     await activity.save(tap({op:'createTrial'}))
     const [action, trial] = writes.mock.calls.at(-1).arguments
+    assert.deepEqual([trial.courtId,trial.date,trial.start,trial.end],[slot.courtId,slot.date,slot.start,slot.end])
     assert.deepEqual([action,trial.method,trial.received], ['activities.createTrial','offline',ui.cents(amount)])
   }
 })

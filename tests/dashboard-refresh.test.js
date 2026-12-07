@@ -66,6 +66,53 @@ test('a slow refresh is not duplicated and its result cannot repopulate a hidden
   assert.equal(page.data.overview, hidden)
 })
 
+test('重新进入时身份查询和概览各遇到一次 -404006，恢复前不显示红字', async t => {
+  const {page, state, advance} = dashboard(t)
+  state.open.mock.restore()
+  const calls = [], errors = []
+  global.wx = {
+    getStorageSync() {},
+    cloud:{async callFunction({data}) {
+      calls.push(data.action)
+      assert.equal(data.action,'session.open')
+      if (calls.length === 1) throw {errCode:-404006,errMsg:'empty poll result base resp'}
+      return {result:{ok:true,data:{...state.session,stores:[{id:'east'}]}}}
+    }}
+  }
+  t.after(() => { delete global.wx })
+  const setData = page.setData.bind(page)
+  page.setData = values => { if (values.error) errors.push(values.error); setData(values) }
+  state.query.mock.mockImplementationOnce(async () => { throw Object.assign(new Error('连接中断'),{retryable:true}) })
+  const refresh = page.onShow()
+  await settle()
+  await advance(400)
+  assert.equal(page.data.loading,true)
+  await advance(400)
+  await refresh
+  assert.deepEqual(calls,['session.open','session.open'])
+  assert.equal(page.data.overview.services[0].count,0)
+  assert.deepEqual(errors,[])
+})
+
+test('概览持续失败可手动重连；退到后台停止等待中的重试', async t => {
+  const {page, state, advance} = dashboard(t)
+  state.query.mock.mockImplementation(async () => { throw Object.assign(new Error('连接失败'),{retryable:true}) })
+  const refresh = page.onShow()
+  await settle()
+  await advance(400)
+  await advance(1000)
+  await refresh
+  assert.equal(page.data.error,'连接失败')
+  assert.equal(state.query.mock.callCount(),3)
+  const retry = page.refresh()
+  await settle()
+  page.onHide()
+  await advance(1400)
+  await retry
+  assert.equal(state.query.mock.callCount(),4)
+  assert.equal(page.data.error,'')
+})
+
 test('refresh revokes previous financial data when the employee loses their role or access', async t => {
   const {page, state, advance} = dashboard(t)
   await page.onShow()

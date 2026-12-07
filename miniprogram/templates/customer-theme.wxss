@@ -1,0 +1,11 @@
+.customer-theme { min-height:100vh; background:var(--skin-page-background); color:var(--skin-text); }
+.customer-theme .headline, .customer-theme .section-title { font-family:var(--skin-heading-font); }
+.customer-theme .card { background:var(--skin-surface); border-color:var(--skin-line); border-radius:var(--skin-radius); }
+.customer-theme .muted, .customer-theme .label, .customer-theme .empty { color:var(--skin-muted); }
+.customer-theme .primary { background:var(--skin-primary); color:var(--skin-on-primary); border-radius:var(--skin-radius); }
+.customer-theme .secondary, .customer-theme .chip, .customer-theme .hint {
+  color:var(--skin-on-soft); background:var(--skin-soft); border-radius:var(--skin-radius);
+}
+.customer-theme .line, .customer-theme .total { border-color:var(--skin-line); }
+.customer-theme input, .customer-theme .select { background:var(--skin-surface); color:var(--skin-text); border-color:var(--skin-line); }
+.customer-theme .amount, .customer-theme .cost, .customer-theme .money-large { font-variant-numeric:tabular-nums; }

@@ -7,7 +7,7 @@ const {findCoach, samePersonProfiles} = require('./coaches')
 const MINUTE = 60000
 const DAY = 24 * 60 * MINUTE
 const orderTypes = ['booking', 'group', 'open', 'event']
-const titles = { booking: '场地预订', group: '团课', open: '畅打', event: '赛事', trial: '私教体验课', lesson: '正式私教课' }
+const titles = { booking: '场地预订', group: '团课', open: '畅打', event: '赛事', trial: '体验课', lesson: '正式私教课' }
 const defaultRules = { advanceDays: 7, cancelHours: { booking: 2, group: 2, open: 2, event: 24 } }
 
 function check(condition, message) {
@@ -120,7 +120,11 @@ async function memberTerms(ctx,memberId,business) {
 }
 async function resourceDay(ctx,resource,resourceId,date) {
   const id = key(resource,resourceId,date)
-  return await ctx.db.get('resourceDays',id) || {id,resource,resourceId,date,slots:{},blocks:{}}
+  const day = await ctx.db.get('resourceDays',id) || {id,resource,resourceId,date,slots:{},blocks:{}}
+  for (const [slot,entry] of Object.entries(day.slots)) {
+    if (entry.status === 'held' && entry.expiresAt <= ctx.now) delete day.slots[slot]
+  }
+  return day
 }
 async function writeDay(ctx,day) {
   await ctx.db.put('resourceDays',day.id,day)
@@ -153,7 +157,7 @@ async function coachDays(ctx, coachId, date) {
   }
   const days = await Promise.all([...sources.keys()].map(id => resourceDay(ctx, 'coach', id, date)))
   const entries = days.flatMap(day => Object.values(day.slots).filter(entry => sources.get(day.resourceId).has(entry.storeId)))
-  return {current: days.find(day => day.resourceId === currentId), entries}
+  return {coach, current: days.find(day => day.resourceId === currentId), entries}
 }
 async function reserveSchedule(ctx,p) {
   check(p.id && titles[p.kind], '排期信息无效')
@@ -165,17 +169,34 @@ async function reserveSchedule(ctx,p) {
   assertFree(courtDay,slots,'场地')
   let coachResourceId = ''
   if (p.coachId) {
-    const {current, entries} = await coachDays(ctx, p.coachId, p.date)
+    const {coach, current, entries} = await coachDays(ctx, p.coachId, p.date)
+    check(coach.enabled !== false, '该教练已停用，请选择其他教练')
     check(!entries.some(entry => entry.start < p.end && entry.end > p.start), '教练时段冲突')
     coachResourceId = current.resourceId
     days.push(current)
   }
   const entry = {refId:p.id,kind:p.kind,title:p.title || titles[p.kind],storeId:ctx.storeId,start:p.start,end:p.end}
+  if (p.status === 'pending') Object.assign(entry,{status:'held',expiresAt:p.expiresAt})
   for (const day of days) {
     for (const slot of slots) day.slots[slot] = entry
     await writeDay(ctx,day)
   }
   return coachResourceId
+}
+async function heldCourt(ctx,order) {
+  const day = await resourceDay(ctx,'court',order.courtId,order.date)
+  const slots = starts(order.start,order.end)
+  if (!slots.every(slot => day.slots[slot]?.refId === order.id && day.slots[slot].status === 'held')) return null
+  return {day,slots}
+}
+async function confirmHeldCourt(ctx,order) {
+  const held = await heldCourt(ctx,order)
+  check(held,'场地锁定已结束')
+  for (const slot of held.slots) {
+    delete held.day.slots[slot].status
+    delete held.day.slots[slot].expiresAt
+  }
+  await writeDay(ctx,held.day)
 }
 async function releaseSchedule(ctx,p) {
   const slots = starts(p.start,p.end)
@@ -190,13 +211,16 @@ async function releaseSchedule(ctx,p) {
     await writeDay(ctx,day)
   }
 }
+function scheduleForDisplay(entry) {
+  return entry && entry.kind === 'trial' ? {...entry,title:titles.trial} : entry
+}
 async function coachCalendar(ctx,coachId,date) {
   midnight(date)
   const {entries} = await coachDays(ctx, coachId, date)
   const unique = new Map()
   for (const entry of entries) {
     const visible = ctx.actor.role === 'merchant' || entry.storeId === ctx.storeId
-    unique.set(entry.refId,visible ? {...entry} : {start:entry.start,end:entry.end})
+    unique.set(entry.refId,visible ? scheduleForDisplay(entry) : {start:entry.start,end:entry.end})
   }
   return [...unique.values()].sort((a,b) => a.start.localeCompare(b.start))
 }
@@ -212,7 +236,7 @@ async function calendar(ctx,{date}) {
     const opening = occupied.length && occupied[0] < court.open ? occupied[0] : court.open
     const closing = occupied.length ? time(Math.max(minutes(court.close),minutes(occupied[occupied.length-1])+30)) : court.close
     const slots = starts(opening,closing).map(start => {
-      const entry = day.slots[start], blockId = day.blocks[start]
+      const entry = scheduleForDisplay(day.slots[start]), blockId = day.blocks[start]
       let status = ctx.store.enabled === false ? 'blocked' : 'free'
       if (entry) status = entry.status === 'held' ? 'held' : 'occupied'
       if (blockId || start < court.open || start >= court.close) status = 'blocked'
@@ -233,7 +257,7 @@ async function block(ctx,p) {
   const id = ctx.id(), affected = new Map()
   for (const slot of slots) {
     day.blocks[slot] = id
-    const entry = day.slots[slot]
+    const entry = scheduleForDisplay(day.slots[slot])
     if (entry) affected.set(entry.refId,{id:entry.refId,kind:entry.kind,title:entry.title,start:entry.start,end:entry.end})
   }
   const closure = {id,storeId:ctx.storeId,courtId:court.id,date:p.date,start:p.start,end:p.end,reason,status:'blocked',
@@ -262,7 +286,7 @@ async function closures(ctx,p) {
   const filters = {storeId:ctx.storeId,date:p.date}
   if (p.courtId) filters.courtId = (await courtFor(ctx,p.courtId)).id
   const rows = await ctx.db.list('closures',filters)
-  return rows.sort((a,b) => b.createdAt - a.createdAt)
+  return rows.sort((a,b) => b.createdAt - a.createdAt).map(row => ({...row,affected:(row.affected || []).map(scheduleForDisplay)}))
 }
 async function cutoff(ctx,business,date,start) {
   const rules = await ctx.db.get('settings','global') || defaultRules
@@ -296,7 +320,7 @@ async function ledger(ctx,order,kind,amount,note,extra={}) {
 async function changeBalance(ctx,order,delta,kind,note) {
   const member = await ctx.db.get('members',order.memberId)
   check(member,'未找到关联会员账户')
-  const before = money(member.balance)
+  const before = money(member.balance ?? 0)
   const after = before + delta
   check(after >= 0,'会员余额不足，请使用其他方式全额付款')
   member.balance = money(after)
@@ -344,13 +368,16 @@ async function create(ctx,p) {
 async function cancelPaidOrder(ctx,source,reason) {
   const order = owned(await ctx.db.get('orders',source.id),ctx,'订单')
   if (order.status === 'cancelled') return order
-  check(order.status === 'confirmed','订单状态不能取消')
+  check(['confirmed','pending'].includes(order.status),'订单状态不能取消')
+  const unpaid = order.status === 'pending'
   order.cancelReason = label(reason,300)
   order.cancelledBy = ctx.actor.id
   order.cancelledAt = ctx.now
   order.status = 'cancelled'
   if (order.business === 'booking') await releaseSchedule(ctx,order)
-  if (order.method === 'balance') {
+  if (unpaid) {
+    order.refundStatus = 'none'
+  } else if (order.method === 'balance') {
     await changeBalance(ctx,order,order.received,'refund','取消订单退回余额')
     order.refundStatus = 'refunded'
     order.refundedAt = ctx.now
@@ -364,7 +391,7 @@ async function cancelPaidOrder(ctx,source,reason) {
 async function cancel(ctx,p) {
   const order = owned(await ctx.db.get('orders',p.id),ctx,'订单')
   check(['store','customer'].includes(p.by), '请选择门店主动取消或顾客申请取消')
-  if (order.status !== 'cancelled' && p.by === 'customer') check(ctx.now < order.cancelAt,'已到顾客取消截止时间')
+  if (order.status === 'confirmed' && p.by === 'customer') check(ctx.now < order.cancelAt,'已到顾客取消截止时间')
   return cancelPaidOrder(ctx,order,p.reason || (p.by === 'customer' ? '顾客申请取消' : ''))
 }
 async function refund(ctx,p) {
@@ -415,7 +442,7 @@ async function trace(ctx,p) {
   const changes = await ctx.db.list('changes',where)
   if (changes.length) return {type:'change',record:changes[0]}
   const trial = await ctx.db.get('trials',refId)
-  if (matches(trial,'trial')) return {type:'trial',record:trial}
+  if (matches(trial,'trial')) return {type:'trial',record:{...trial,title:titles.trial}}
   throw new Error('未找到本店对应的原始记录')
 }
 const actions = {
@@ -425,4 +452,4 @@ const actions = {
   'booking.refund':refund, 'booking.report':report, 'booking.trace':trace
 }
 const writes = ['booking.saveCourt','booking.savePrice','booking.removePrice','booking.block','booking.unblock','booking.create','booking.cancel','booking.refund']
-module.exports = {actions,writes,calendar,report,reserveSchedule,releaseSchedule,coachCalendar,memberTerms,createPaidOrder,cancelPaidOrder,cutoff}
+module.exports = {actions,writes,titles,calendar,report,reserveSchedule,releaseSchedule,coachCalendar,memberTerms,createPaidOrder,cancelPaidOrder,cutoff,quote,heldCourt,confirmHeldCourt,ledger,changeBalance}

@@ -5,7 +5,8 @@ const defaultRules = { advanceDays: 7, cancelHours: { booking: 2, group: 2, open
 async function bootstrap(ctx, payload) {
   if (!ctx.bootstrapOpenid || ctx.actor.id !== ctx.bootstrapOpenid) throw new Error('请先由云环境负责人配置首位管理员 OpenID')
   if (await ctx.db.get('meta', 'bootstrap')) throw new Error('首位管理员已经绑定，请联系商户管理员授权')
-  const firstStore = { name: '主门店', address: requireStoreAddress(payload.address), enabled: true }
+  const firstStore = { name: '主门店', enabled: true }
+  if (payload.address !== undefined) firstStore.address = requireStoreAddress(payload.address)
   await ctx.db.put('stores', 'main', firstStore)
   await ctx.db.put('staff', ctx.actor.id, { name: '商户管理员', role: 'merchant', storeId: '', enabled: true })
   await ctx.db.put('settings', 'global', defaultRules)

@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "个人中心",
+  "navigationBarBackgroundColor": "#FFFFFF",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#F7FAFC",
+  "usingComponents": {
+    "member-registration": "/components/member-registration/index"
+  }
+}

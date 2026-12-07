@@ -33,10 +33,16 @@
 .ledger-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 10px; border-top: 1px solid #d5e2c9; }
 .small-label, .unit, .court-hours { color: #607262; font-size: 12px; }
 .ledger-amount { margin-top: 3px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
-.service-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 15px; }
-.service-count { padding: 0 7px; border-radius: 0; text-align: left; }
-.service-count:first-child { padding-left: 0; }
-.service-count + .service-count { border-left: 1px solid #e3e9e0; }
+.service-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 16px; margin-top: 15px; }
+.service-count { grid-column: span 2; width: 100%; min-width: 0; padding: 0 7px; border-radius: 0; text-align: left; }
+.service-count:nth-child(-n+2) { grid-column: span 3; }
+.service-count { border-left: 1px solid #e3e9e0; }
+.service-count:first-child, .service-count:nth-child(3) { padding-left: 0; border-left: 0; }
+@media (min-width: 550px) and (max-width: 899px), (min-width: 1160px) {
+  .service-grid { grid-template-columns: 1.3fr repeat(4, minmax(0, 1fr)); }
+  .service-count, .service-count:nth-child(-n+2) { grid-column: auto; }
+  .service-count:nth-child(3) { padding-left: 7px; border-left: 1px solid #e3e9e0; }
+}
 .counter-label { font-size: 13px; color: #496351; }
 .chevron { color: #60816a; }
 .value { margin-top: 5px; color: #153c32; font-size: 27px; font-weight: 650; line-height: 1.2; }
@@ -73,3 +79,5 @@
   .court-row { display: grid; grid-template-columns: minmax(140px, 28%) minmax(0, 1fr); align-items: center; gap: 20px; }
   .track { margin: 0; }
 }
+
+.customer-entry{display:block;text-align:center;padding:18px;color:#516957;font-size:14px}

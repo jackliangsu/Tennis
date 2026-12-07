@@ -1,1 +1,6 @@
-{"navigationBarTitleText":"场地日历"}
+{
+  "navigationBarTitleText": "场地预定",
+  "usingComponents": {
+    "ops-shell": "/components/ops-shell/index"
+  }
+}

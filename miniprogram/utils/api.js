@@ -22,14 +22,20 @@ async function invoke(action,payload,storeId,requestId) {
   try {
     response = await wx.cloud.callFunction({name:'ops',data:{action,payload,storeId,requestId}})
   } catch (err) {
-    throw new Error('未能连接云工作台，请检查网络、AppID、云环境和 ops 云函数部署状态')
+    const message = action === 'customer.home' ? '暂时无法读取场馆信息，请稍后重试' :
+      '未能连接云工作台，请检查网络、AppID、云环境和 ops 云函数部署状态'
+    throw Object.assign(new Error(message), {retryable:true, cause:err})
   }
   const result = response.result
   if (!result || !result.ok) {
     const error = new Error(result && result.message || '云服务未返回有效结果')
     error.definitive = result && !result.retryable
+    error.retryable = result?.retryable === true
     if (action === 'management.saveDesk' && error.definitive && error.message === '未知操作') {
       error.message = '当前云环境缺少门店前台保存接口，请联系管理员核对 ops 云函数的部署版本。'
+    }
+    if (action.startsWith('home.') && error.definitive && error.message === '未知操作') {
+      error.message = '当前云环境尚未提供首页运营接口，请更新 ops 云函数后重试。'
     }
     throw error
   }
@@ -46,8 +52,23 @@ async function submitAdminGrant(payload,storeId,requestId) {
   // write action and request ID when a response is lost or the server is updated.
   return invoke('management.saveStaff',{...payload,merchantScope:true},storeId,requestId)
 }
-async function open() {
-  const data = await invoke('session.open',{},'','')
+// A page can resume briefly while WeChat is restarting its cloud connection.
+// Only retry reads, and stop as soon as their page or store is no longer current.
+const readRetryDelays = [400, 1000]
+async function retryRead(read, isCurrent) {
+  for (let attempt = 0; isCurrent(); attempt++) {
+    try {
+      return await read()
+    } catch (error) {
+      if (!isCurrent()) return
+      if (!error.retryable || attempt >= readRetryDelays.length) throw error
+      await new Promise(resolve => setTimeout(resolve, readRetryDelays[attempt]))
+    }
+  }
+}
+async function open(isCurrent = () => true) {
+  const data = await retryRead(() => invoke('session.open',{},'',''), isCurrent)
+  if (!isCurrent()) return current
   const stored = wx.getStorageSync('tennis.store')
   const selected = data.stores.find(s => s.id === stored) || data.stores[0]
   updateSession({...data,storeId:selected ? selected.id : ''})
@@ -69,7 +90,7 @@ function signature(input) {
   return a.toString(36) + '.' + b.toString(36)
 }
 function call(action,payload={},options={}) {
-  const storeId = options.storeId || current.storeId
+  const storeId = options.storeId ?? (action.startsWith('customer.') ? '' : current.storeId)
   // 'other' is the generic offline value accepted by both cloud versions.
   // Keep it stable in the request fingerprint, including retries across a deployment.
   if (payload.method === 'offline' && receiptActions.has(action)) payload = {...payload, method:'other'}
@@ -90,4 +111,4 @@ function call(action,payload={},options={}) {
   inFlight.set(key,promise)
   return promise
 }
-module.exports = {call,session,open,selectStore,onSessionChange,id}
+module.exports = {call,session,open,selectStore,onSessionChange,id,retryRead}

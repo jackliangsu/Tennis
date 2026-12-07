@@ -1,0 +1,2 @@
+@import "../../templates/customer-commerce.wxss";
+.state{font-size:13px;color:var(--skin-muted)}.state.pending{color:#704309;background:#FFF0D6;padding:2px 6px;border-radius:var(--skin-radius)}.state.confirmed{background:var(--skin-soft);color:var(--skin-on-soft);padding:2px 6px;border-radius:var(--skin-radius)}

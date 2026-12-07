@@ -1,0 +1,35 @@
+<page-meta page-style="{{themePageStyle}}"/>
+<view class="customer-theme" style="{{themeStyle}}">
+  <view class="shop">
+    <view class="headline">{{selected && rows.length === 1 ? '订单详情' : '我的订单'}}</view>
+    <view wx:if="{{error}}" class="error" bindtap="refresh">{{error}} · 重试</view>
+    <view wx:if="{{registered === false && !error}}" class="card"><view class="section-title">注册会员</view><member-registration theme-style="{{themeStyle}}" prompt-on-entry="{{true}}" bindregistered="refresh"/></view>
+    <view wx:elif="{{!rows.length && !error}}" class="empty">{{loading ? '正在读取订单…' : '暂无订单'}}</view>
+    <view wx:for="{{rows}}" wx:key="id" class="card">
+      <view data-id="{{item.id}}" bindtap="toggle">
+        <view class="between"><text class="tag">{{item.businessName}}</text><text class="state {{item.status}}">{{item.state}}</text></view>
+        <view class="section-title gap">{{item.title}}</view><view class="muted">{{item.storeName}} · {{item.date}}　{{item.start}} – {{item.end}}</view>
+        <view class="between gap"><text class="cost">¥{{item.dueText}}</text><text class="meta">{{item.id === selected ? '收起' : '订单详情'}} ›</text></view>
+      </view>
+      <block wx:if="{{item.id === selected}}">
+        <view class="total meta">订单号　<text user-select="true">{{item.id}}</text></view>
+        <view class="meta">提交时间　{{item.createdText}}</view>
+        <view class="meta">最晚可取消时间　{{item.cancelText}}</view>
+        <view class="line between" wx:for="{{item.segments}}" wx:for-item="slot" wx:key="start"><text>{{slot.start}} – {{slot.end}}</text><text>¥{{slot.priceText}}</text></view>
+        <view class="between gap"><text>原价</text><text>¥{{item.originalText}}</text></view>
+        <view wx:if="{{item.discount < 100}}" class="between muted"><text>会员优惠</text><text>−¥{{item.saving}}</text></view>
+        <view class="between"><text>实付{{item.methodName ? ' · '+item.methodName : ''}}</text><text>¥{{item.receivedText}}</text></view>
+        <view wx:if="{{item.status === 'pending'}}">
+          <view class="hint gap">剩余支付时间　{{countdown}}</view>
+          <button wx:if="{{!item.wechatStarted}}" class="primary wide" data-id="{{item.id}}" bindtap="balance" disabled="{{busy}}">{{item.due ? '余额支付（可用 ¥'+balance+'）' : '确认免费订单'}}</button>
+          <button wx:if="{{item.due > 0}}" class="{{item.wechatStarted ? 'primary' : 'secondary'}} wide" data-id="{{item.id}}" bindtap="wechat" disabled="{{busy}}">微信支付 ¥{{item.dueText}}</button>
+        </view>
+        <button wx:if="{{item.wechatSync || (item.method === 'wechat' && item.refundStatus === 'pending')}}" class="secondary wide" data-id="{{item.id}}" bindtap="sync" disabled="{{busy}}">查询微信收退款进度</button>
+        <view wx:if="{{item.cancelReason}}" class="muted">{{item.cancelReason}}</view>
+        <view wx:if="{{item.refundName}}" class="hint gap">{{item.refundName}}　¥{{item.receivedText}}　{{item.refundTime}}</view>
+        <button wx:if="{{item.canCancel}}" class="danger wide" data-id="{{item.id}}" bindtap="cancel" disabled="{{busy}}">取消订单</button>
+      </block>
+    </view>
+    <button wx:if="{{hasMore}}" class="secondary wide" loading="{{loading}}" disabled="{{loading}}" bindtap="more">查看更多订单</button>
+  </view>
+</view>

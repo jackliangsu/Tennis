@@ -1,0 +1,40 @@
+<ops-shell id="ops-navigation" active="daily" current="closures">
+  <view class="page">
+    <view class="title">临时停场</view>
+    <view class="card between">
+      <view>
+        <text class="label">停场日期</text>
+        <picker mode="date" value="{{date}}" disabled="{{busy}}" bindchange="changeDate"><view class="select">{{date}}</view></picker>
+      </view>
+      <button wx:if="{{admin && courts.length && !formOpen}}" class="primary" bindtap="toggleForm">新增停场</button>
+    </view>
+    <view wx:if="{{loading}}" class="empty">正在读取停场记录…</view>
+    <view wx:elif="{{error}}" class="error" bindtap="load">{{error}} · 点此重试</view>
+    <block wx:else>
+      <view wx:if="{{formOpen && admin}}" class="card sheet">
+        <view class="section-title">新增停场</view>
+        <view class="form-grid">
+          <view><text class="label">场地</text><picker range="{{courts}}" range-key="name" value="{{courtIndex}}" bindchange="changeCourt" disabled="{{busy}}"><view class="select">{{courts[courtIndex].name}}</view></picker></view>
+          <view><text class="label">开始时间</text><picker range="{{starts}}" value="{{startIndex}}" bindchange="changeStart" disabled="{{busy}}"><view class="select">{{starts[startIndex]}}</view></picker></view>
+          <view><text class="label">结束时间</text><picker range="{{ends}}" value="{{endIndex}}" data-key="endIndex" bindchange="input" disabled="{{busy}}"><view class="select">{{ends[endIndex]}}</view></picker></view>
+        </view>
+        <text class="label">停场原因</text>
+        <input value="{{reason}}" data-key="reason" bindinput="input" placeholder="填写停场原因" maxlength="300" disabled="{{busy}}" />
+        <view class="row gap"><button class="danger" bindtap="block" disabled="{{busy}}">确认停场</button><button class="secondary" bindtap="toggleForm" disabled="{{busy}}">取消</button></view>
+      </view>
+      <view class="card">
+        <view class="section-title">当日停场记录</view>
+        <view wx:for="{{closures}}" wx:key="id" class="line">
+          <view class="between"><text>{{item.courtName}} · {{item.start}}–{{item.end}}</text><text class="muted">{{item.status === 'blocked' ? '停用中' : '已解除'}}</text></view>
+          <view>{{item.reason}}</view>
+          <view class="muted">受影响记录 {{item.affected.length}} 笔</view>
+          <view wx:if="{{item.affected.length || (admin && item.status === 'blocked')}}" class="row gap">
+            <button wx:for="{{item.affected}}" wx:for-item="record" wx:key="id" class="chip" data-id="{{record.id}}" data-kind="{{record.kind}}" bindtap="affected">{{record.start}} {{record.title}} ›</button>
+            <button wx:if="{{admin && item.status === 'blocked'}}" class="secondary" data-id="{{item.id}}" bindtap="unblock" disabled="{{busy}}">解除停场</button>
+          </view>
+        </view>
+        <view wx:if="{{!closures.length}}" class="empty">{{admin && !courts.length ? '本店尚未配置场地' : '当日暂无停场记录'}}</view>
+      </view>
+    </block>
+  </view>
+</ops-shell>

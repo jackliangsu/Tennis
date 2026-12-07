@@ -1,10 +1,12 @@
 const merchantActions = new Set([
   'management.saveStore', 'management.enableStore', 'management.disableStore',
-  'management.saveRules', 'management.saveLevel', 'management.saveAdmin',
+  'management.saveMerchantProfile', 'management.saveRules', 'management.saveLevel', 'management.saveAdmin',
   'system.sample', 'system.bootstrap'
 ])
 
 function auditFields(action, result, storeId) {
+  if (action === 'skin.import') return {action,scope:'merchant',storeId:'',refId:result.skin.id,revision:result.skin.revision}
+  if (action === 'skin.apply') return {action,scope:'store',storeId,refId:result.skinId,version:result.version}
   if (action === 'management.saveStaff') {
     if (result?.role === 'merchant' || result?.role === 'manager') action = 'management.saveAdmin'
     if (result?.role === 'desk') action = 'management.saveDesk'

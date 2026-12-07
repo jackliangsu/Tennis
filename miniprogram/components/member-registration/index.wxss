@@ -1,0 +1,9 @@
+.backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; justify-content: center; background: rgba(12,32,25,.4); }
+.sheet { box-sizing: border-box; width: 100%; max-width: 420px; padding: 24px 20px calc(14px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--skin-surface, white); color: var(--skin-text, #153c32); }
+.heading { font-family: var(--skin-heading-font, sans-serif); font-size: 21px; font-weight: 650; }
+.description { margin: 8px 0 20px; color: var(--skin-muted, #54675a); line-height: 1.6; font-size: 14px; }
+.phone-button, .later { width: 100%; margin: 10px 0 0; padding: 10px; border-radius: var(--skin-radius, 8px); font-size: 15px; line-height: 1.5; }
+.phone-button { background: var(--skin-primary, #17563f); color: var(--skin-on-primary, white); font-weight: 600; }
+.later { background: transparent; color: var(--skin-muted, #526258); }
+button::after { border: 0; }
+@media (min-width: 760px) { .backdrop { align-items: center; } .sheet { border-radius: 16px; padding: 26px; } }

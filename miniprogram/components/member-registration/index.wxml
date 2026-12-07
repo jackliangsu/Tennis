@@ -1,0 +1,9 @@
+<button style="{{themeStyle}}" wx:if="{{promptOnEntry}}" class="phone-button" open-type="getPhoneNumber" bindgetphonenumber="authorize" loading="{{busy}}" disabled="{{busy}}">手机号快捷注册</button>
+<view style="{{themeStyle}}" wx:if="{{visible}}" class="backdrop">
+  <view class="sheet" aria-role="dialog" aria-label="注册会员">
+    <view class="heading">注册会员</view>
+    <view class="description">授权微信手机号后，即可订场、报名和查看会员权益。</view>
+    <button class="phone-button" open-type="getPhoneNumber" bindgetphonenumber="authorize" loading="{{busy}}" disabled="{{busy}}">手机号快捷注册</button>
+    <button class="later" bindtap="dismiss" disabled="{{busy}}">暂不注册</button>
+  </view>
+</view>

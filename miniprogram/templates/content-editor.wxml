@@ -1,0 +1,25 @@
+<template name="photo">
+  <view class="photo-field">
+    <image wx:if="{{src}}" class="thumbnail" mode="aspectFit" src="{{src}}" />
+    <view class="row">
+      <button class="secondary" disabled="{{busy}}" bindtap="picture" data-path="{{path}}">{{src ? '更换图片' : '选择图片'}}</button>
+      <button wx:if="{{src && optional}}" class="chip" disabled="{{busy}}" bindtap="clearPicture" data-path="{{path}}">移除图片</button>
+    </view>
+  </view>
+</template>
+<template name="arrange">
+  <view class="row order-actions">
+    <button wx:if="{{i > 0}}" class="chip" disabled="{{busy}}" data-action="up" data-list="{{list}}" data-i="{{i}}" bindtap="rearrange">上移</button>
+    <button wx:if="{{i + 1 < count}}" class="chip" disabled="{{busy}}" data-action="down" data-list="{{list}}" data-i="{{i}}" bindtap="rearrange">下移</button>
+    <button class="chip" disabled="{{busy}}" data-action="remove" data-list="{{list}}" data-i="{{i}}" bindtap="rearrange">移除</button>
+  </view>
+</template>
+<template name="blockEditor">
+  <view wx:for="{{blocks}}" wx:for-item="block" wx:for-index="i" wx:key="uiKey" class="block">
+    <view class="between"><text>{{block.type === 'text' ? '文字' : '图片'}}段落</text><template is="arrange" data="{{list:'blocks',i,count:blocks.length,busy}}"/></view>
+    <textarea wx:if="{{block.type === 'text'}}" value="{{block.value}}" disabled="{{busy}}" maxlength="12000" data-path="{{path}}[{{i}}].value" bindinput="input" auto-height/>
+    <template wx:else is="photo" data="{{src:block.value,path:path+'['+i+'].value',busy}}"/>
+  </view>
+  <view class="row"><button class="secondary" disabled="{{busy}}" data-type="text" bindtap="addBlock">添加文字</button>
+    <button class="secondary" disabled="{{busy}}" data-type="image" bindtap="addBlock">添加图片段落</button></view>
+</template>

@@ -1,5 +1,6 @@
 const api=require('../../utils/api')
 const ui=require('../../utils/ui')
+const {availableEnds}=require('../../utils/court-slots')
 Page({
   data:{date:'',start:'',endIndex:0,ends:[],courtName:'',mode:'guest',guestName:'',guestPhone:'',member:null,members:[],query:'',methodIndex:0,methods:ui.offlineMethods,quote:null,error:'',busy:false,loading:true},
   async onLoad(args){
@@ -14,12 +15,7 @@ Page({
       const result=await api.call('booking.calendar',{date})
       const court=result.courts.find(c=>c.id===courtId)
       if(!court)throw new Error('未找到本店场地')
-      const first=court.slots.findIndex(s=>s.start===start)
-      const ends=[]
-      if(first>=0) for(const s of court.slots.slice(first)){
-        if(s.status!=='free'||s.price==null)break
-        ends.push(s.end)
-      }
+      const ends=availableEnds(court.slots,start,true)
       if(!ends.length)throw new Error('所选时段已不可预订，请返回日历重选')
       this.setData({courtName:court.name,ends,endIndex:0})
       await this.requote()

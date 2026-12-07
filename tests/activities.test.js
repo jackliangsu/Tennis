@@ -13,6 +13,9 @@ const form = {kind:'group',title:'基础团课',date,start:'13:00',end:'14:00',c
 const guest = {guestName:'周同学',method:'cash',received:10000,expectedDue:10000}
 const member = {memberId:'m',method:'balance',expectedDue:9000}
 const trial = {guestName:'散客',received:0,coachId:'coach',courtId:'courtA',date,start:'13:00',end:'14:00'}
+function coachMedia(storeId) {
+  return {version:0,photo:'cloud://env.bucket/home-content/'+storeId+'/portrait.jpg',blocks:[{type:'text',value:'基础训练'}]}
+}
 function setup() {
   return makeHarness({
     courts:['a','b'].map(s=>({id:'court'+s.toUpperCase(),storeId:s,name:'一号场',number:'01',open:'08:00',close:'22:00'})),
@@ -31,10 +34,10 @@ test('各店独立建档和选课，本店手机号唯一，管理员只能编�
   await assert.rejects(h.run('management.saveCoach', {name:data.name}), /手机号/)
   await assert.rejects(h.run('management.saveCoach', {...data, storeIds:['a','b']}), /当前门店/)
   await assert.rejects(h.run('management.saveCoach', data, {actor:desk}), /管理员/)
-  const a = await h.run('management.saveCoach', data, manager)
+  const a = await h.run('management.saveCoach', {...data,...coachMedia('a')}, manager)
   await assert.rejects(h.run('management.saveCoach', {...data, phone:'+86 13800001001'}), /本店已添加/)
   assert.ok(!(await h.run('activities.options', {}, west)).coaches.some(x => x.id === a.id))
-  const b = await h.run('management.saveCoach', data, west)
+  const b = await h.run('management.saveCoach', {...data,...coachMedia('b')}, west)
   assert.notEqual(a.id, b.id)
   assert.equal(a.storeId, 'a')
   assert.equal(b.storeId, 'b')
@@ -49,9 +52,9 @@ test('同手机号的两店档案并发排课只成功一次，取消后释放�
   const h = setup()
   const other = {storeId:'b'}
   const data = {name:'林教练',phone:'13800001001'}
-  const a = await h.run('management.saveCoach', data)
-  const b = await h.run('management.saveCoach', {...data, name:'林老师'}, other)
-  const distinct = await h.run('management.saveCoach', {...data, phone:'13800001002'}, other)
+  const a = await h.run('management.saveCoach', {...data,...coachMedia('a')})
+  const b = await h.run('management.saveCoach', {...data,...coachMedia('b'), name:'林老师'}, other)
+  const distinct = await h.run('management.saveCoach', {...data,...coachMedia('b'), phone:'13800001002'}, other)
   const group = {...form, coachId:a.id}
   const lesson = {...trial, courtId:'courtB', coachId:b.id}
   const attempts = await Promise.allSettled([h.run('activities.create', group), h.run('activities.createTrial', lesson, other)])
@@ -78,14 +81,18 @@ test('旧跨店档案拆分后，原课程、历史体验课和教练占用仍�
   const entry = {refId:'old', kind:'trial', title:'私教体验课', storeId:'b', start:'13:00', end:'14:00'}
   const id = createHash('sha256').update(JSON.stringify(['coach','coach',date])).digest('hex').slice(0,32)
   await h.db.put('resourceDays',id,{resource:'coach',resourceId:'coach',date,slots:{'13:00':entry,'13:30':entry},blocks:{}})
-  await h.db.put('trials','old',{...trial,storeId:'b',courtId:'courtB',status:'scheduled'})
+  await h.db.put('trials','old',{...trial,title:entry.title,storeId:'b',courtId:'courtB',status:'scheduled'})
   await h.db.put('courses','old-course',{storeId:'b',coachIds:['coach']})
   const phone = '13800001003'
-  await h.run('management.saveCoach',{id:b.id,name:'西馆陈教练',phone},other)
+  await h.run('management.saveCoach',{id:b.id,name:'西馆陈教练',phone,...coachMedia('b')},other)
   assert.ok((await h.db.list('coaches')).every(coach => coach.storeId && !coach.storeIds))
   assert.equal((await h.run('management.config')).coaches[0].name,'陈教练')
   assert.deepEqual((await h.run('management.config',{},other)).courses[0].coachIds,[b.id])
-  assert.equal((await h.run('activities.trialList',{date,coachId:b.id},other)).rows[0].id,'old')
+  const [historical] = (await h.run('activities.trialList',{date,coachId:b.id},other)).rows
+  assert.equal(historical.id,'old')
+  assert.equal(historical.title,'体验课')
+  assert.equal((await h.run('activities.busy',{coachId:b.id,date},other))[0].title,'体验课')
+  assert.equal((await h.run('booking.trace',{refId:'old',business:'trial'},other)).record.title,'体验课')
   await assert.rejects(h.run('activities.create',form),/教练时段冲突/)
   await h.run('activities.trialStatus',{id:'old',status:'cancelled',reason:'调整'},other)
   assert.deepEqual((await h.db.get('resourceDays',id)).slots,{})
@@ -233,4 +240,56 @@ test('前台可代报名和安排体验课，不能发布或取消整场、不�
   await h.run('activities.enroll',{...guest,id:a.id},{actor:desk})
   await assert.rejects(h.run('activities.cancel',{id:a.id,reason:'停场'},{actor:desk}),/管理员/)
   await assert.rejects(h.run('activities.roster',{id:a.id},{storeId:'b'}),/不在本店/)
+})
+
+test('停用仅影响本店新排课，已排团课、私教和体验课保留名额、占用及办理入口', async () => {
+  const h = setup()
+  const booking = require('../cloudfunctions/ops/booking')
+  const ctx = {db:h.db,storeId:'a',now}
+  const coach = {id:'coach'}
+  const manager = {actor:{id:'manager',role:'manager',storeId:'a'}}
+  const west = {storeId:'b'}
+  const before = (await h.run('management.config')).coaches[0]
+  assert.equal(before.enabled,true)
+  const other = (await h.run('activities.options',{},west)).coaches[0]
+  const group = await h.run('activities.create',form)
+  const paid = await h.run('activities.enroll',{id:group.id,...member})
+  const trialRow = await h.run('activities.createTrial',{...trial,start:'14:00',end:'15:00'})
+  const lesson = {...trial,id:'formal-lesson',kind:'lesson',start:'15:00',end:'16:00'}
+  lesson.coachResourceId = await booking.reserveSchedule(ctx,lesson)
+  const days = await h.db.list('resourceDays')
+  const template = {name:'正规私教课',coachIds:[coach.id],totalHours:5,validDays:90}
+  const course = await h.run('management.saveCourse',template)
+  for (const action of ['management.enableCoach','management.disableCoach']) {
+    await assert.rejects(h.run(action,coach,{actor:desk}),/管理员/)
+    await assert.rejects(h.run(action,{id:other.id},manager),/当前门店/)
+    await assert.rejects(h.run(action,{id:other.id},{...manager,...west}),/门店的权限/)
+  }
+  await h.run('management.disableCoach',coach,manager)
+  assert.deepEqual(await h.db.list('resourceDays'),days)
+  assert.deepEqual(await h.db.get('orders',paid.id),paid)
+  assert.deepEqual((await h.run('activities.trialList',{date,coachId:coach.id})).rows,[trialRow])
+  assert.equal((await h.run('management.config')).coaches[0].enabled,false)
+  const options = await h.run('activities.options')
+  assert.deepEqual(options.coaches,[])
+  assert.ok(options.filterCoaches.some(c=>c.id===coach.id))
+  assert.deepEqual((await h.run('activities.options',{},west)).coaches,[other])
+  assert.equal((await h.run('activities.roster',{id:group.id})).activity.accepting,true)
+  await h.run('activities.enroll',{id:group.id,...guest})
+  await assert.rejects(h.run('activities.create',{...form,start:'16:00',end:'17:00'}),/教练已停用/)
+  await assert.rejects(h.run('activities.createTrial',{...trial,start:'16:00',end:'17:00'}),/教练已停用/)
+  await assert.rejects(booking.reserveSchedule(ctx,{...lesson,start:'16:00',end:'17:00'}),/教练已停用/)
+  await assert.rejects(h.run('activities.createTrial',{...trial,coachId:other.id,courtId:'courtB'},west),/教练时段冲突/)
+  assert.deepEqual((await h.run('activities.busy',{coachId:coach.id,date})).map(e=>e.kind),['group','trial','lesson'])
+  await assert.rejects(h.run('management.saveCourse',template),/停用/)
+  await h.run('management.saveCourse',{...template,id:course.id})
+  await h.run('activities.cancel',{id:group.id,reason:'按原流程取消'})
+  await h.run('activities.trialStatus',{id:trialRow.id,status:'cancelled',reason:'按原流程取消'})
+  await booking.releaseSchedule(ctx,lesson)
+  assert.deepEqual(await h.run('activities.busy',{coachId:coach.id,date}),[])
+  await h.run('management.enableCoach',coach,manager)
+  assert.equal((await h.run('activities.options')).coaches[0].id,coach.id)
+  assert.equal((await h.run('activities.create',form)).coachId,coach.id)
+  const logs = await h.db.list('audit',{action:'management.disableCoach'})
+  assert.deepEqual(logs.map(l=>[l.storeId,l.refId,l.scope]),[['a','coach','store']])
 })

@@ -33,11 +33,16 @@ async function overview(ctx) {
     slots.total += counts.total
     return {id:court.id, name:court.name, ...counts}
   })
+  const active = activities.filter(row => row.status === 'open')
+  const activityCounts = {group:0, open:0, event:0}
+  for (const row of active) {
+    if (Object.prototype.hasOwnProperty.call(activityCounts, row.kind)) activityCounts[row.kind]++
+  }
   const totals = dayReport && dayReport.totals
   return {
     storeId, date, updatedAt:now,
     bookings:orders.filter(o => o.business === 'booking' && o.status === 'confirmed').length,
-    activities:activities.filter(a => a.status === 'open').length,
+    activities:active.length, activityCounts,
     trials:trials.filter(t => t.status !== 'cancelled').length,
     slots, courts,
     finance:totals ? {...totals, received:totals.wechat + totals.offline} : null

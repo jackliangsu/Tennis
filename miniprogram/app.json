@@ -1,8 +1,18 @@
 {
   "pages": [
+    "pages/customer-home/index",
+    "pages/customer-profile/index",
+    "pages/customer-content/index",
+    "pages/customer-booking/index",
+    "pages/customer-activities/index",
+    "pages/customer-orders/index",
+    "pages/customer-teaching/index",
     "pages/dashboard/index",
     "pages/calendar/index",
+    "pages/closures/index",
     "pages/courts/index",
+    "pages/home-settings/index",
+    "pages/skins/index",
     "pages/orders/index",
     "pages/report/index",
     "pages/activities/index",
@@ -15,8 +25,10 @@
     "navigationBarTextStyle": "white",
     "backgroundColor": "#f4f5ef"
   },
-  "usingComponents": {
-    "ops-shell": "/components/ops-shell/index"
+  "lazyCodeLoading": "requiredComponents",
+  "requiredPrivateInfos": ["chooseLocation"],
+  "permission": {
+    "scope.userLocation": {"desc": "用于管理员在到店指南中选择门店的导航位置"}
   },
   "resizable": true,
   "sitemapLocation": "sitemap.json"

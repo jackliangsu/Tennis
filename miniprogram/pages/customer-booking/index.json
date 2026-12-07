@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "预订场地",
+  "navigationBarBackgroundColor": "#FFFFFF",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#F7FAFC",
+  "usingComponents": {
+    "member-registration": "/components/member-registration/index"
+  }
+}

@@ -1,0 +1,14 @@
+@import "../../templates/content-editor.wxss";
+.tabs{margin:16px 0;gap:7px}
+.tabs button{padding:7px 12px}
+.home-settings .label{margin-top:14px}
+.home-settings .columns{display:grid;grid-template-columns:minmax(0,1fr);gap:0 16px}
+.home-settings .columns>view{min-width:0}
+.home-settings input,.home-settings textarea{width:100%}
+.home-settings textarea{margin:10px 0;min-height:72px}
+.home-settings .between{flex-wrap:wrap}
+.save-row{display:flex;align-items:center;gap:12px;margin-top:18px}
+.guide-facilities{grid-column:1 / -1}
+.warning{color:#95482b;font-size:13px;margin-top:5px}
+.home-settings .error{margin:12px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media(min-width:760px){.home-settings .columns{grid-template-columns:repeat(2,minmax(0,1fr))}}

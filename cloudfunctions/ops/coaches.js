@@ -35,7 +35,7 @@ async function findCoach(ctx, id, rows) {
 
 function mobile(value) {
   const phone = typeof value === 'string' && value.trim().replace(/[\s()-]/g, '').replace(/^(?:\+86|0086)/, '')
-  if (!phone || !/^1[3-9]\d{9}$/.test(phone)) throw new Error('请填写有效的 11 位教练手机号')
+  if (!phone || !/^1[3-9]\d{9}$/.test(phone)) throw new Error('请填写有效的 11 位手机号')
   return phone
 }
 

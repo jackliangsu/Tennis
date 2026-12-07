@@ -14,14 +14,16 @@ function setup() {
   }, { now })
 }
 
-test('新建门店必须填写地址，保留完整合法地址，拒绝过长地址', async () => {
+test('新建门店只需名称，旧客户端在创建时提供的初始地址仍须有效', async () => {
   const h = setup()
   const create = address => h.run('management.saveStore', { name: '新门店', address })
-  for (const invalid of [undefined, null, '', '　 \t', 123]) {
+  const draft = await h.run('management.saveStore', { name:'新馆' })
+  assert.equal(draft.name,'新馆')
+  for (const invalid of [null, '', '　 \t', 123]) {
     await assert.rejects(create(invalid), /请填写门店地址/)
   }
   await assert.rejects(create('路'.repeat(201)), /200/)
-  assert.equal((await h.db.list('stores')).length, 2)
+  assert.equal((await h.db.list('stores')).length, 3)
   const address = '路'.repeat(200)
   const store = await create(' ' + address + ' ')
   assert.equal(store.enabled, true)
@@ -29,22 +31,23 @@ test('新建门店必须填写地址，保留完整合法地址，拒绝过长�
   assert.equal((await h.db.get('stores', store.id)).address, address)
 })
 
-test('缺少地址的旧门店仍可查看和补录，编辑时不能清空地址', async () => {
+test('门店管理修改名称时保留到店指南的位置，旧表单不能覆盖地址或选点',async () => {
   const h = setup()
-  const { store } = await h.run('management.config')
-  assert.deepEqual(store, { id: 'a', name: 'A店' })
-  await assert.rejects(h.run('management.saveStore', { id: 'a', name: '新店名' }), /请填写门店地址/)
-  assert.deepEqual(await h.db.get('stores', 'a'), store)
-  const updated = await h.run('management.saveStore', { id: 'a', name: '新店名', address: ' 体育路 1 号 ' })
-  assert.equal(updated.address, '体育路 1 号')
-  await assert.rejects(h.run('management.saveStore', { id: 'a', name: '另一个店名', address: '　 ' }), /请填写门店地址/)
-  assert.deepEqual(await h.db.get('stores', 'a'), updated)
+  const original = {name:'A店', address:'东路', navigationPoint:{latitude:31,longitude:121}, enabled:false}
+  await h.db.put('stores','a',original)
+  const rename = fields => h.run('management.saveStore',{id:'a',name:'新店名',...fields})
+  assert.deepEqual(await rename({}),{...original,id:'a',name:'新店名'})
+  await rename({address:'东路'})
+  for (const edit of [{address:'西路'},{navigationPoint:null},{navigationPoint:{latitude:30,longitude:120}}]) {
+    await assert.rejects(rename(edit), /到店指南/)
+  }
+  assert.deepEqual(await h.db.get('stores','a'),{...original,id:'a',name:'新店名'})
 })
 
 test('仅商户管理员能操作门店和查看完整列表，其他员工只取得本店编号、名称和营业状态', async () => {
   const h = setup()
-  const storeA = await h.run('management.saveStore', { id: 'a', name: 'A店', address: '体育路 1 号' })
-  const storeB = await h.run('management.saveStore', { id: 'b', name: 'B店', address: '网球路 2 号' })
+  const storeA = await h.run('management.saveStore', { id: 'a', name: 'A店' })
+  const storeB = await h.run('management.saveStore', { id: 'b', name: 'B店' })
   const storeC = await h.run('management.saveStore', { name: 'C店', address: '公园路 3 号' })
   assert.deepEqual((await h.run('session.open')).stores, [storeA, storeB, storeC])
   assert.deepEqual((await h.run('management.config', {}, { storeId: 'b' })).store, storeB)
@@ -63,6 +66,33 @@ test('仅商户管理员能操作门店和查看完整列表，其他员工只�
     }
   }
   assert.deepEqual(await h.db.list('stores'), [storeA, storeB, storeC])
+})
+
+test('商户资料仅商户管理员可改名，覆盖所有门店并按商户记一条操作日志',async () => {
+  const h = setup()
+  const save = (name,version,opts) => h.run('management.saveMerchantProfile',{name,version},opts)
+  const initial = await h.run('session.open')
+  assert.equal(initial.merchantName,'ACE网球')
+  assert.equal(initial.merchantProfileVersion,0)
+  for (const actor of [desk,managerA]) await assert.rejects(save('越权改名',0,actor),/商户管理员/)
+  for (const name of ['  ',null,'名'.repeat(151)]) await assert.rejects(save(name,0),/商户名称/)
+  const opts = {requestId:'rename-merchant-001'}
+  const result = await save(' 新网球俱乐部 ',0,opts)
+  assert.equal(result.name,'新网球俱乐部')
+  assert.deepEqual(await save(' 新网球俱乐部 ',0,opts),result)
+  await assert.rejects(save('过期修改',0,{storeId:'b'}),/重新载入/)
+  for (const employee of [managerA,desk]) {
+    const session = await h.run('session.open',{},employee)
+    assert.equal(session.merchantName,result.name)
+    assert.equal(session.merchantProfileVersion,undefined)
+  }
+  for (const id of ['a','b','unknown']) {
+    const page = await h.run('customer.home',{preferredStoreId:id})
+    assert.equal(page.merchantName,result.name)
+    assert.equal(page.store?.name,{a:'A店',b:'B店'}[id])
+  }
+  const logs = await h.run('management.merchantAudit',{merchantOnly:true})
+  assert.deepEqual(logs.map(l=>[l.action,l.storeId]),[['management.saveMerchantProfile','']])
 })
 
 test('商户入口的配置和报表独立授权，本店人员表单不能改动商户角色', async () => {
@@ -238,7 +268,7 @@ test('商户操作日志按功能归类，按实际目标门店展示，仅商�
   const h = setup()
   const day = { day: '2026-11-24' }
   await h.run('management.saveRules', {advanceDays:7, cancelHours:{booking:2, group:2, open:2, event:24}})
-  await h.run('management.saveStore', {id:'b', name:'B店', address:'二号路'})
+  await h.run('management.saveStore', {id:'b', name:'B店'})
   await h.run('management.disableStore', {}, {storeId:'b'})
   await h.run('management.enableStore', {}, {storeId:'b'})
   await h.run('management.saveStaff', {openid:'new-owner', role:'merchant', name:'新管理员'})

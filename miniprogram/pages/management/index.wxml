@@ -1,3 +1,4 @@
+<import src="../../templates/content-editor.wxml"/>
 <ops-shell id="ops-navigation" active="{{section}}" current="{{tab}}">
 <view class="page management">
   <view wx:if="{{(section !== 'merchant' || merchant) && (tab !== 'staff' || admin)}}" class="heading">
@@ -6,6 +7,12 @@
   </view>
   <view wx:if="{{error}}" class="error">{{error}}<text wx:if="{{!form}}" bindtap="retry" class="link"> 重试</text></view>
   <view wx:if="{{loading && !cfg}}" class="muted">正在加载…</view>
+  <view wx:if="{{tab === 'merchantProfile' && merchant && !loading && profileVersion != null}}" class="card form">
+    <view class="frow"><label class="flabel" for="merchant-name">商户名称</label>
+      <input id="merchant-name" class="control" value="{{profileName}}" bindinput="editMerchantName" maxlength="150" disabled="{{busy}}" placeholder="填写商户名称"/>
+    </view>
+    <view class="actions"><button class="primary" loading="{{busy}}" disabled="{{busy || profileName === savedProfileName}}" bindtap="saveMerchantProfile">保存</button></view>
+  </view>
   <block wx:if="{{tab === 'merchantAudit' && merchant && auditFilters.length}}">
     <view class="card form-grid">
       <view><text class="label">操作日期</text><picker mode="date" value="{{auditDay}}" bindchange="changeAuditDay"><view class="select">{{auditDay}}</view></picker></view>
@@ -20,7 +27,7 @@
   </block>
   <block wx:if="{{cfg && (section !== 'merchant' || merchant) && (tab !== 'staff' || admin)}}">
     <block wx:if="{{form}}">
-      <view class="card form">
+      <view class="card form {{form.type === 'saveCoach' ? 'coach-form' : ''}}">
         <view class="frow" wx:for="{{form.fields}}" wx:key="key" wx:for-item="field" wx:for-index="idx" hidden="{{field.hidden}}">
           <view class="flabel">{{field.title}}</view>
           <view wx:if="{{field.type === 'readOnly'}}" class="readonly">{{field.value}}</view>
@@ -29,17 +36,24 @@
           </picker>
           <checkbox-group wx:elif="{{field.type === 'multi'}}" bindchange="updateField" data-index="{{idx}}">
             <label wx:for="{{field.options}}" wx:key="id" class="checkitem"><checkbox value="{{item.id}}" checked="{{item.checked}}" color="#21664d"/>{{item.name}}</label>
-            <view wx:if="{{!field.options.length}}" class="muted">请先在本店添加教练</view>
+            <view wx:if="{{!field.options.length}}" class="muted">请先在「门店设置 → 教练管理」添加或启用本店教练</view>
           </checkbox-group>
           <picker wx:elif="{{field.type === 'date'}}" mode="date" value="{{field.value}}" bindchange="updateField" data-index="{{idx}}">
             <view class="control">{{field.value || '选择日期'}} <text>⌄</text></view>
           </picker>
           <switch wx:elif="{{field.type === 'switch'}}" checked="{{field.value}}" color="#21664d" bindchange="updateField" data-index="{{idx}}" />
-          <input wx:else class="control" value="{{field.value}}" data-index="{{idx}}" bindinput="updateField" maxlength="{{field.key === 'address' ? -1 : (field.type === 'phone' ? 11 : 150)}}"
+          <input wx:else disabled="{{busy && form.type === 'saveCoach'}}" class="control" value="{{field.value}}" data-index="{{idx}}" bindinput="updateField" maxlength="{{field.type === 'phone' ? 11 : 150}}"
             type="{{field.type === 'int' || field.type === 'phone' ? 'number' : (field.type === 'decimal' || field.type === 'yuan' ? 'digit' : 'text')}}" />
         </view>
+        <view wx:if="{{form.type === 'saveStore'}}" class="muted">门店地址和导航位置请在「门店设置 → 首页运营 → 到店指南」维护。</view>
+        <block wx:if="{{form.type === 'saveCoach'}}">
+          <view class="frow"><view class="flabel">照片</view>
+            <template is="photo" data="{{src:form.photo,path:'form.photo',busy}}"/></view>
+          <view class="frow"><view class="flabel">介绍</view>
+            <template is="blockEditor" data="{{blocks:form.blocks,path:'form.blocks',busy}}"/></view>
+        </block>
         <view class="actions"><button class="secondary" bindtap="closeForm" disabled="{{busy}}">返回</button>
-          <button class="{{form.type === 'revoke' ? 'danger' : 'primary'}}" loading="{{busy}}" disabled="{{busy}}" bindtap="submitForm">确认办理</button></view>
+          <button class="{{form.type === 'revoke' ? 'danger' : 'primary'}}" loading="{{busy}}" disabled="{{busy}}" bindtap="submitForm">确认</button></view>
       </view>
     </block>
     <block wx:else>
@@ -90,15 +104,23 @@
         </block>
       </block>
 
-      <block wx:if="{{tab === 'courses'}}">
-        <view class="card"><view class="section-title">本店教练</view>
-          <view wx:for="{{cfg.coaches}}" wx:key="id" class="record linkrow"><view><view class="rtitle">{{item.name}}</view><view class="muted">{{item.phone || '待补充手机号'}}</view></view>
-            <text class="link" data-type="saveCoach" data-from="coaches" data-id="{{item.id}}" bindtap="openForm">编辑 ›</text></view>
-          <view wx:if="{{!cfg.coaches.length}}" class="empty">暂无教练</view><button class="secondary gap" data-type="saveCoach" bindtap="openForm">添加教练</button></view>
-        <view class="card"><view class="section-title">正式课程模板</view>
-          <view wx:for="{{cfg.courses}}" wx:key="id" class="record linkrow" data-type="saveCourse" data-from="courses" data-id="{{item.id}}" bindtap="openForm"><view><view class="rtitle">{{item.name}}</view><view class="muted">{{item.totalHours}} 课时 · 有效 {{item.validDays}} 天</view></view><view class="link">编辑 ›</view></view>
-          <view wx:if="{{!cfg.courses.length}}" class="empty">暂无课程</view><button class="secondary gap" data-type="saveCourse" bindtap="openForm">新增正式课程</button></view>
-      </block>
+      <view wx:if="{{tab === 'coaches'}}" class="card"><view class="section-title">本店教练</view>
+        <view wx:for="{{cfg.coaches}}" wx:key="id" class="record store-record">
+          <view class="store-info"><view class="rtitle">{{item.name}} <text class="muted">{{item.enabled === false ? '已停用' : '已启用'}}</text></view>
+            <view class="muted">{{item.phone || '待补充手机号'}}</view>
+            <view wx:if="{{item.teachingNumber}}" class="muted">教学账号 · {{item.teachingNumber}}</view></view>
+          <view class="actions">
+            <button class="secondary" data-type="bindCoach" data-from="coaches" data-id="{{item.id}}" bindtap="openForm" disabled="{{busy}}">教学授权</button>
+            <button wx:if="{{item.teachingNumber}}" class="back" data-id="{{item.id}}" bindtap="removeTeaching" disabled="{{busy}}">解除授权</button>
+            <button class="secondary" data-type="saveCoach" data-from="coaches" data-id="{{item.id}}" bindtap="openForm" disabled="{{busy}}">编辑</button>
+            <button class="{{item.enabled === false ? 'secondary' : 'danger'}}" data-id="{{item.id}}" bindtap="changeCoachStatus" disabled="{{busy}}">{{item.enabled === false ? '启用' : '停用'}}</button>
+          </view>
+        </view>
+        <view wx:if="{{!cfg.coaches.length}}" class="empty">暂无教练</view><button class="secondary gap" data-type="saveCoach" bindtap="openForm">添加教练</button></view>
+
+      <view wx:if="{{tab === 'courses'}}" class="card"><view class="section-title">正式课程模板</view>
+        <view wx:for="{{cfg.courses}}" wx:key="id" class="record linkrow" data-type="saveCourse" data-from="courses" data-id="{{item.id}}" bindtap="openForm"><view><view class="rtitle">{{item.name}}</view><view class="muted">{{item.totalHours}} 课时 · 有效 {{item.validDays}} 天</view></view><view class="link">编辑 ›</view></view>
+        <view wx:if="{{!cfg.courses.length}}" class="empty">暂无课程</view><button class="secondary gap" data-type="saveCourse" bindtap="openForm">新增正式课程</button></view>
 
       <view wx:if="{{tab === 'staff' || tab === 'people'}}" class="card"><view wx:if="{{tab === 'people'}}" class="section-title">商户管理员与本店管理员</view>
         <view wx:for="{{cfg.staff}}" wx:key="id" class="record linkrow" data-type="{{tab === 'staff' ? 'saveDesk' : 'saveAdmin'}}" data-from="staff" data-id="{{item.id}}" bindtap="openForm"><view><view class="rtitle">{{item.name}}</view><view class="muted"><text wx:if="{{tab === 'people'}}">{{item.roleName}} · </text>{{item.enabled ? '在用' : '已停用'}}</view></view><view class="link">编辑 ›</view></view>

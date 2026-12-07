@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "门店皮肤",
+  "usingComponents": {
+    "ops-shell": "/components/ops-shell/index"
+  }
+}

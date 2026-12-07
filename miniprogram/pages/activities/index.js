@@ -20,8 +20,8 @@ function viewActivity(a) {
   if (a.status === 'closing') state = '办理取消中'
   return {...a, typeText:chooseLabel(kinds,a.kind), state, feeText:money(a.fee)}
 }
-function formFor(date) {
-  return {date,title:'',kind:'group',courtId:'',courtName:'',coachId:'',coachName:'',
+function formFor(date, kind = 'group') {
+  return {date,title:'',kind,courtId:'',courtName:'',coachId:'',coachName:'',
     start:'09:00',end:'10:00',fee:'',capacity:'',minPeople:'',cutoffDate:'',cutoffTime:'',
     guestName:'',guestPhone:'',query:'',memberId:'',memberName:'',received:'',note:'',reason:''}
 }
@@ -36,8 +36,10 @@ Page({
   onLoad(query) {
     this.linkId = query.id || ''
     const section = ['trial','trials'].includes(query.section) ? 'trial' : 'activities'
-    wx.setNavigationBarTitle({title:section === 'trial' ? '私教体验课' : '活动场次'})
-    this.setData({date:/^\d{4}-\d{2}-\d{2}$/.test(query.date || '') ? query.date : today(),section})
+    const kind = section === 'activities' && kinds.find(item => item.id === query.kind)
+    const listTitle = section === 'trial' ? ui.business.trial : (kind ? kind.name + '场次' : '活动场次')
+    wx.setNavigationBarTitle({title:listTitle})
+    this.setData({date:/^\d{4}-\d{2}-\d{2}$/.test(query.date || '') ? query.date : today(),section,listTitle,kindFilter:kind ? kind.id : ''})
   },
   async onShow() { if (ui.protectedPage()) await this.refresh() },
   async onPullDownRefresh() { try { await this.refresh() } finally { wx.stopPullDownRefresh() } },
@@ -53,12 +55,23 @@ Page({
       const date = this.data.date
       if (serial !== this.sequence) return
       const storeEnabled = options.storeEnabled !== false
-      const common = {storeEnabled,courts:options.courts,coaches:options.coaches,filterCoaches:[{id:'',name:'全部教练'}].concat(options.coaches)}
+      const filterCoaches = [{id:'',name:'全部教练'}, ...(options.filterCoaches || options.coaches)]
+      const common = {storeEnabled,courts:options.courts,coaches:options.coaches,filterCoaches,
+        coachFilterName:chooseLabel(filterCoaches,this.data.coachFilter)}
+      if (['create','createTrial'].includes(this.data.editor) && this.data.form.coachId &&
+        !options.coaches.some(coach => coach.id === this.data.form.coachId)) {
+        common['form.coachId'] = ''
+        common['form.coachName'] = ''
+        common.busyRows = null
+      }
       if (!storeEnabled && ['create','enroll','createTrial'].includes(this.data.editor)) common.editor = ''
+      if (!this.data.admin && this.data.editor === 'create') common.editor = ''
       if (this.data.section === 'activities') {
         const rows = await api.call('activities.list',{date})
         if (serial !== this.sequence) return
-        this.setData({...common,activities:rows.map(viewActivity)})
+        const {kindFilter} = this.data
+        const visible = kindFilter ? rows.filter(row => row.kind === kindFilter && row.status === 'open') : rows
+        this.setData({...common,activities:visible.map(viewActivity)})
         const focus = this.linkId || (this.data.activity && this.data.activity.id)
         this.linkId = ''
         if (focus) await this.loadRoster(focus, serial)
@@ -106,12 +119,31 @@ Page({
   toggleConfirmed() { this.setData({confirmedOnly:!this.data.confirmedOnly}) },
   openEditor(e) {
     const editor = e.currentTarget.dataset.type
+    if (editor === 'create' || editor === 'createTrial') return this.selectActivitySlot()
     const form = formFor(this.data.date)
-    if (editor === 'createTrial') form.received = '0'
     const court = this.data.courts[0], coach = this.data.coaches[0]
     if(court) Object.assign(form,{courtId:court.id,courtName:court.name})
     if(coach) Object.assign(form,{coachId:coach.id,coachName:coach.name})
     this.setData({editor,form,person:'guest',methods:ui.offlineMethods,methodIndex:0,members:[],quote:null,busyRows:null,target:e.currentTarget.dataset.id || ''})
+  },
+  selectActivitySlot() {
+    const trial = this.data.section === 'trial'
+    const editor = trial ? 'createTrial' : 'create'
+    if (this.data.working || !this.data.storeEnabled || (!trial && !this.data.admin)) return
+    const storeId = this.store
+    const draft = this.data.editor === editor ? this.data.form : null
+    wx.navigateTo({
+      url:'/pages/calendar/index?mode=' + (trial ? 'trial' : 'activity') + '&date=' + (draft ? draft.date : this.data.date),
+      events:{activitySlot:slot => {
+        if (slot.storeId !== storeId || api.session().storeId !== storeId) return
+        const coach = draft ? this.data.coaches.find(row => row.id === draft.coachId) : this.data.coaches[0]
+        const form = {...(draft || formFor(slot.date,this.data.kindFilter || 'group')),coachId:coach?.id || '',coachName:coach?.name || ''}
+        if (trial && !draft) form.received = '0'
+        this.setData({editor,busyRows:null,...(trial ? {methods:ui.offlineMethods,methodIndex:0} : {}),form:{...form,date:slot.date,courtId:slot.courtId,
+          courtName:slot.courtName,start:slot.start,end:slot.end}})
+      }},
+      fail:() => showError(new Error('无法打开场地日历，请重试'))
+    })
   },
   closeEditor() { this.setData({editor:''}) },
   input(e) {
@@ -181,6 +213,7 @@ Page({
       const op = e.currentTarget.dataset.op, f = this.data.form
       const id = e.currentTarget.dataset.id || this.data.target
       if(op === 'create') {
+        if (this.data.editor !== 'create' || this.store !== api.session().storeId || !f.courtId) throw new Error('请先在本店日历选择活动时段')
         await api.call('activities.create',{...f,capacity:Number(f.capacity),minPeople:f.kind==='event'?0:Number(f.minPeople),fee:cents(f.fee)})
       } else if(op === 'enroll') {
         if(!this.data.quote) throw new Error('请先核对报名费')
@@ -188,6 +221,7 @@ Page({
         const due = this.data.quote.due
         await api.call('activities.enroll',{...this.enrollee(),method,received:due,expectedDue:due})
       } else if(op === 'createTrial') {
+        if (this.data.editor !== op || this.store !== api.session().storeId || !f.courtId) throw new Error('请先在本店日历选择体验课时段')
         await api.call('activities.createTrial',{...f,method:'offline',received:cents(f.received)})
       } else if(op === 'cancel') {
         if(!(await confirm('取消整场活动','将关闭报名、释放场地，并逐笔办理取消。线下收款需在实际退款后登记。'))) return

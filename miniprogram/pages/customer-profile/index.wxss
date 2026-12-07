@@ -1,0 +1,10 @@
+@import "../../templates/customer-theme.wxss";
+.profile{max-width:760px;margin:0 auto;padding:16px}.pass{background:var(--skin-header);color:var(--skin-on-header);border-radius:var(--skin-radius);padding:24px;margin:6px 0 18px}.pass .section-title{font-size:24px}.number,.pass-balance{margin-top:14px}.pass-balance{padding-top:14px;border-top:1px solid var(--skin-on-header)}.pass-balance text,.number{color:var(--skin-on-header);font-size:13px}.menu{padding:17px 14px;border-bottom:1px solid var(--skin-line);font-weight:bold;background:var(--skin-surface);display:flex;justify-content:space-between}.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:22px}.tabs button{margin:0;padding:7px 10px;font-size:13px;color:var(--skin-on-soft);background:var(--skin-soft);line-height:1.6}.tabs .selected{background:var(--skin-primary);color:var(--skin-on-primary)}.staff{text-align:center;color:var(--skin-muted);padding:26px 12px;font-size:14px}
+
+.pass-terms{font-size:13px;color:var(--skin-on-header);margin-top:4px}
+
+.member-identity { display: flex; align-items: center; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.member-avatar { width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; }
+
+.edit-link { width: 100%; margin: 0; border-radius: 0; line-height: 1.45; color: inherit; font-size: inherit; }
+.avatar-picker { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 0; color: var(--skin-text); background: transparent; font-size: 14px; }

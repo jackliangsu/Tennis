@@ -4,7 +4,7 @@ const ui = require('../../utils/ui')
 const businesses = ['', 'booking', 'group', 'open', 'event'].map(id => ({id, name:ui.business[id] || '全部业务'}))
 const statusNames = {confirmed:'已确认', cancelled:'已取消', pending:'待支付'}
 const statuses = ['', 'confirmed', 'cancelled', 'pending'].map(id => ({id,name:statusNames[id] || '全部状态'}))
-const refundNames = {pending:'待退款',refunded:'已退款'}
+const refundNames = {pending:'待退款',refunded:'已退款',failed:'微信退款未到账，请核对商户平台'}
 
 function present(order) {
   const value = ui.money

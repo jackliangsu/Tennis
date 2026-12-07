@@ -4,10 +4,6 @@
       <view class="section-title">{{connecting ? '正在连接云工作台' : '员工登录'}}</view>
       <view class="muted gap">{{connecting ? '正在核对微信身份和门店权限…' : error || '请将本人的微信身份标识交给商户管理员授权。'}}</view>
       <view wx:if="{{openid}}" class="line"><text selectable="true">{{openid}}</text></view>
-      <view wx:if="{{canBootstrap && !connecting}}" class="gap">
-        <text class="label">主门店地址（必填）</text>
-        <input value="{{bootstrapAddress}}" data-key="bootstrapAddress" bindinput="input" maxlength="-1" placeholder="填写主门店详细地址" />
-      </view>
       <view wx:if="{{!connecting}}" class="row gap">
         <button class="primary" bindtap="refresh" disabled="{{busy}}">重新连接</button>
         <button wx:if="{{openid}}" class="secondary" bindtap="copyId">复制我的 OpenID</button>
@@ -45,7 +41,7 @@
           </view>
         </view>
         <view class="panel availability">
-          <view class="panel-head"><view class="section-title">今日场地</view><button class="jump" data-target="calendar" bindtap="openSection">场地日历 ›</button></view>
+          <view class="panel-head"><view class="section-title">今日场地</view><button class="jump" data-target="calendar" bindtap="openSection">场地预定 ›</button></view>
           <block wx:if="{{overview.courts.length}}">
             <view class="court-summary">
               <view><text>剩余可订</text><text class="total">{{overview.availableHours}}</text><text>小时</text></view>
@@ -64,4 +60,5 @@
       </block>
     </block>
   </view>
+  <navigator class="customer-entry" url="/pages/customer-home/index" open-type="reLaunch">返回用户首页 ›</navigator>
 </ops-shell>

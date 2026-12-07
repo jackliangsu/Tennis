@@ -1,1 +1,6 @@
-{"navigationBarTitleText":"门店日报"}
+{
+  "navigationBarTitleText": "门店日报",
+  "usingComponents": {
+    "ops-shell": "/components/ops-shell/index"
+  }
+}

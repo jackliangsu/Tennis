@@ -16,7 +16,7 @@ function ledger(id,kind,amount,method) {
   return {id,refId:id,kind,amount,method,storeId:'east',business:'booking'}
 }
 
-test('跨店日报默认汇总，切店后查看该店，失去商户权限后清空报表', async t => {
+test('经营日报默认汇总，切店后查看该店，失去商户权限后清空报表', async t => {
   const session = {actor:{role:'merchant'}, storeId:'east', stores:[{id:'east',name:'东馆'},{id:'west',name:'西馆'}]}
   t.mock.method(api,'open',async () => session)
   t.mock.method(api,'session',() => session)

@@ -1,8 +1,8 @@
 <ops-shell id="ops-navigation" active="{{merchantReport ? 'merchant' : 'reports'}}" current="{{merchantReport ? 'merchantReport' : 'report'}}">
 <view class="page">
-  <view class="title">{{merchantReport ? '跨店日报' : '门店日报'}}</view>
+  <view class="title">{{merchantReport ? '经营日报' : '门店日报'}}</view>
   <view wx:if="{{checking}}" class="muted gap">{{error || '正在核对权限…'}}<text wx:if="{{error}}" bindtap="onShow"> 重试</text></view>
-  <view wx:elif="{{unauthorized}}" class="error gap">{{merchantReport ? '查看跨店日报需要商户管理员权限。' : '查看经营报表需要管理员权限。'}}</view>
+  <view wx:elif="{{unauthorized}}" class="error gap">{{merchantReport ? '查看经营日报需要商户管理员权限。' : '查看门店日报需要管理员权限。'}}</view>
   <block wx:else>
     <view class="card form-grid">
       <view><text class="label">记账日期</text><picker mode="date" value="{{date}}" bindchange="filter" data-key="date"><view class="select">{{date}}</view></picker></view>

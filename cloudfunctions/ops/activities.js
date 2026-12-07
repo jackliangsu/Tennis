@@ -51,7 +51,9 @@ async function options(ctx) {
   const courts = await ctx.db.list('courts', {storeId: ctx.storeId})
   const coaches = forStore(await ctx.db.list('coaches'), ctx.storeId)
   const choice = ({id, name}) => ({id, name})
-  return {courts: courts.map(choice), coaches: coaches.map(choice), storeEnabled: ctx.store.enabled !== false}
+  return {courts: courts.map(choice), coaches: coaches.filter(coach => coach.enabled !== false).map(choice),
+    filterCoaches: coaches.map(({id,name,enabled}) => ({id,name:enabled === false ? name + '（已停用）' : name})),
+    storeEnabled: ctx.store.enabled !== false}
 }
 
 async function create(ctx, p) {
@@ -81,9 +83,13 @@ async function create(ctx, p) {
   return activity
 }
 
+function liveOrder(order, now) {
+  return order.status === 'confirmed' || (order.status === 'pending' && (order.expiresAt == null || order.expiresAt > now))
+}
+
 function summarize(activity, orders, ctx) {
   const confirmed = orders.filter(o => o.status === 'confirmed')
-  const pending = orders.filter(o => o.status === 'pending')
+  const pending = orders.filter(o => o.status === 'pending' && liveOrder(o,ctx.now))
   const open = activity.status === 'open' && activity.cutoffAt > ctx.now
   const signupPaused = open && ctx.store.enabled === false
   return {...activity, confirmedCount: confirmed.length, pendingCount: pending.length,
@@ -109,6 +115,14 @@ async function roster(ctx, p) {
   return {activity: summarize(row, orders, ctx), orders: orders.sort((a,b) => a.createdAt - b.createdAt)}
 }
 
+async function enrollmentPrice(ctx,activity,memberId) {
+  const terms = await booking.memberTerms(ctx, memberId, activity.kind)
+  const discount = activity.kind === 'event' ? 100 : terms.discount
+  const due = Math.round(activity.fee * discount / 100)
+  const cancelAt = await booking.cutoff(ctx, activity.kind, activity.date, activity.start)
+  return {original: activity.fee, discount, due, cancelAt, levelId:terms.levelId}
+}
+
 async function enrollment(ctx, p, persist) {
   const activity = await local(ctx, 'activities', p.id, '场次')
   const orders = await ordersFor(ctx, activity.id)
@@ -118,17 +132,15 @@ async function enrollment(ctx, p, persist) {
   const memberId = optional(p.memberId, '会员', 128)
   const guestName = memberId ? '' : required(p.guestName, '散客称呼')
   const guestPhone = memberId ? '' : optional(p.guestPhone, '手机号', 30)
-  demand(!memberId || !orders.some(o => o.memberId === memberId && ['pending', 'confirmed'].includes(o.status)), '该用户已报名')
-  const terms = await booking.memberTerms(ctx, memberId, activity.kind)
-  const discount = activity.kind === 'event' ? 100 : terms.discount
-  const due = Math.round(activity.fee * discount / 100)
-  const cancelAt = await booking.cutoff(ctx, activity.kind, activity.date, activity.start)
-  if (!persist) return {original: activity.fee, discount, due, cancelAt}
+  demand(!memberId || !orders.some(o => o.memberId === memberId && liveOrder(o,ctx.now)), '该用户已报名')
+  const offer = await enrollmentPrice(ctx,activity,memberId)
+  const {due,discount,cancelAt,levelId} = offer
+  if (!persist) return offer
   demand(p.expectedDue === due, '报名费或会员权益已更新，请重新核价')
   const received = p.method === 'balance' ? due : natural(p.received, '线下实收')
   const order = await booking.createPaidOrder(ctx, {business: activity.kind, title: activity.title,
     activityId: activity.id, courtId: activity.courtId, date: activity.date, start: activity.start, end: activity.end,
-    memberId, guestName, guestPhone, discount, cancelAt, levelId: terms.levelId, courtName: activity.courtName, original: activity.fee, due, method: p.method, received})
+    memberId, guestName, guestPhone, discount, cancelAt, levelId, courtName: activity.courtName, original: activity.fee, due, method: p.method, received})
   // A shared activity write serializes two bookings competing for the last place.
   await ctx.db.put('activities', activity.id, {...activity, revision: activity.revision + 1})
   return order
@@ -148,7 +160,7 @@ async function cancel(ctx, p) {
   const row = await local(ctx, 'activities', p.id, '场次')
   if (row.status === 'cancelled') return {done: true, remaining: 0}
   const reason = row.reason || required(p.reason, '取消原因', 200)
-  const live = (await ordersFor(ctx, row.id)).filter(o => o.status === 'confirmed')
+  const live = (await ordersFor(ctx, row.id)).filter(o => o.status === 'confirmed' || o.status === 'pending')
   const batch = live.slice(0, stepSize)
   // Release only the activity's reservation. Any separate closure remains effective.
   if (row.status === 'open') await booking.releaseSchedule(ctx, row)
@@ -166,7 +178,7 @@ async function createTrial(ctx, p) {
   const coach = await findCoach(ctx, p.coachId)
   const received = natural(p.received, '实收金额')
   demand(paymentMethod(p.method) === 'offline' || (!received && !p.method), '请选择线下收款方式')
-  const trial = {id: ctx.id(), storeId: ctx.storeId, title: '私教体验课', kind: 'trial',
+  const trial = {id: ctx.id(), storeId: ctx.storeId, title: booking.titles.trial, kind: 'trial',
     date, start: p.start, end: p.end, courtId: court.id, courtName: court.name, coachId: coach.id, coachName: coach.name,
     guestName: required(p.guestName, '散客称呼'), guestPhone: optional(p.guestPhone, '手机号', 30),
     note: optional(p.note, '备注', 200), received, method: 'offline', status: 'scheduled',
@@ -181,7 +193,7 @@ async function trialEntry(ctx, trial, kind) {
   const id = ctx.id()
   await ctx.db.put('ledger', id, {id, storeId: ctx.storeId, day: ctx.today, createdAt: ctx.now,
     actorId: ctx.actor.id, actorName: ctx.actor.name, memberId: '', refId: trial.id,
-    business: 'trial', kind, amount: trial.received, method: paymentMethod(trial.method), note: trial.title})
+    business: 'trial', kind, amount: trial.received, method: paymentMethod(trial.method), note: booking.titles.trial})
 }
 
 async function trialList(ctx, p) {
@@ -190,7 +202,7 @@ async function trialList(ctx, p) {
   const coach = p.coachId ? await findCoach(ctx, p.coachId) : null
   const rows = (await ctx.db.list('trials', filter)).filter(row => !coach || matchesId(coach, row.coachId))
     .sort((a,b) => a.start.localeCompare(b.start))
-  return {rows, arranged: rows.filter(r => r.status !== 'cancelled').length, attended: rows.filter(r => r.status === 'completed').length}
+  return {rows:rows.map(row => ({...row,title:booking.titles.trial})), arranged: rows.filter(r => r.status !== 'cancelled').length, attended: rows.filter(r => r.status === 'completed').length}
 }
 
 async function cancelTrial(ctx, p) {
@@ -225,4 +237,4 @@ const actions = {
   'activities.trialStatus': cancelTrial, 'activities.refundTrial': refundTrial, 'activities.busy': busy
 }
 const writes = ['create','enroll','proceed','cancel','createTrial','trialStatus','refundTrial'].map(n => 'activities.' + n)
-module.exports = {actions, writes}
+module.exports = {actions, writes, summarize, enrollmentPrice}

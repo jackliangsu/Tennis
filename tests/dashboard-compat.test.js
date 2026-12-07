@@ -28,6 +28,7 @@ test('legacy read-only actions produce the same current-store overview for each 
   const current = createService(storage, {clock:() => now})
   const legacy = createService(storage, {clock:() => now, domains:legacyDomains})
   let session
+  let onlyTotal
   t.mock.method(api, 'session', () => session)
   for (const actorId of ['owner','manager','desk']) {
     session = {...await current(actorId, {action:'session.open'}), storeId:'a'}
@@ -37,7 +38,9 @@ test('legacy read-only actions produce the same current-store overview for each 
       calls.push(action)
       assert.equal(storeId, 'a')
       try {
-        return await dispatch(actorId, {action, payload, storeId})
+        const result = await dispatch(actorId, {action, payload, storeId})
+        if (onlyTotal && action === 'dashboard.overview') delete result.activityCounts
+        return result
       } catch (err) {
         err.definitive = true
         throw err
@@ -45,6 +48,11 @@ test('legacy read-only actions produce the same current-store overview for each 
     })
     const direct = await readOverview(session)
     assert.deepEqual(calls, ['dashboard.overview'])
+    calls.length = 0
+    onlyTotal = true
+    assert.deepEqual(await readOverview(session), direct)
+    assert.deepEqual(calls,['dashboard.overview','activities.list'])
+    onlyTotal = false
     calls.length = 0
     dispatch = legacy
     const compatible = await readOverview(session)

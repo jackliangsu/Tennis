@@ -1,0 +1,63 @@
+@import "../../templates/customer-commerce.wxss";
+@import "../../templates/court-calendar.wxss";
+
+.booking-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 1000px;
+  height: 100vh;
+  padding: 12px 10px calc(8px + env(safe-area-inset-bottom));
+}
+.selection-dock, .time-range, .review-head {
+  display: flex;
+  align-items: center;
+}
+.booking-toolbar { flex: none; min-width: 0; }
+.venue-name { min-width: 0; font-size: 18px; font-family: var(--skin-heading-font); font-weight: 650; overflow-wrap: anywhere; }
+.date-strip { display: block; width: 100%; margin-top: 8px; }
+.date-row { display: flex; gap: 6px; padding: 1px 0; }
+.date-card {
+  flex: 0 0 62px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; height: 49px; margin: 0; padding: 3px; border: 1px solid var(--skin-line);
+  border-radius: 9px; background: var(--skin-surface); color: var(--skin-text); line-height: 1.2;
+}
+.date-weekday { color: var(--skin-muted); font-size: 12px; }
+.date-number { font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.date-card.date-selected { background: var(--skin-primary); border-color: var(--skin-primary); color: var(--skin-on-primary); }
+.date-selected .date-weekday { color: inherit; }
+.close-review {
+  display: flex; align-items: center; justify-content: center; margin: 0; padding: 0;
+  height: 36px; border-radius: var(--skin-radius); color: var(--skin-on-soft); background: var(--skin-soft);
+}
+.chevron { display: block; flex: none; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-2px) rotate(45deg); }
+.booking-board { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; border: 1px solid var(--skin-line); border-radius: var(--skin-radius); background: var(--skin-surface); }
+.booking-board .legend, .booking-board .occupancy-legend { flex: none; color: var(--skin-muted); }
+.booking-board .legend { padding-top: 9px; }
+.booking-board .occupancy-legend { border-color: var(--skin-line); }
+.booking-board .calendar { flex: 1; min-height: 0; height: 0; width: 100%; border-top: 1px solid var(--skin-line); }
+.customer-grid .slot.chosen { background: var(--skin-primary); color: var(--skin-on-primary); box-shadow: inset 0 0 0 2px var(--skin-primary); }
+.calendar-state { display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; flex: 1; padding: 20px; color: var(--skin-muted); text-align: center; }
+.booking-hint { flex: none; color: var(--skin-muted); font-size: 12px; text-align: center; line-height: 1.6; }
+.selection-dock { flex: none; justify-content: space-between; flex-wrap: wrap; gap: 3px 10px; }
+.selection-info { min-width: 0; flex: 1 1 140px; }
+.selection-court { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 650; }
+.time-range { gap: 5px; min-height: 28px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.edit-end { color: var(--skin-muted); font-size: 11px; }
+.review-booking { min-height: 43px; margin: 0; white-space: nowrap; }
+.quote-error { width: 100%; color: var(--skin-muted); font-size: 13px; }
+.review-overlay, .review-backdrop { position: fixed; inset: 0; }
+.review-overlay { z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
+.review-backdrop { background: rgba(15,29,23,.43); }
+.booking-review { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 500px; max-height: 85vh; margin: 0; padding: 16px 18px calc(14px + env(safe-area-inset-bottom)); background: var(--skin-surface); border-radius: 16px 16px 0 0; }
+.review-head { flex: none; justify-content: space-between; gap: 12px; padding-bottom: 9px; border-bottom: 1px solid var(--skin-line); }
+.review-head .meta { margin-top: 5px; }
+.close-review { flex: none; width: 36px; font-size: 22px; }
+.review-prices { min-height: 0; max-height: 52vh; }
+.booking-review .wide { flex: none; }
+@media (min-width: 700px) {
+  .booking-layout { padding: 16px 20px calc(12px + env(safe-area-inset-bottom)); }
+  .review-overlay { align-items: center; }
+  .booking-review { border-radius: var(--skin-radius); padding: 20px; }
+}

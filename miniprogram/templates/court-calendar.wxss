@@ -1,0 +1,41 @@
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; padding: 0 15px 8px; font-size: 12px; color: #566c5d; }
+.dot { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 2px; }
+.dot.free { background: #c9e8ad; }
+.dot.held { background: #f2cc80; }
+.dot.blocked { background: #c6c7c1; }
+
+.strip { display: flex; align-items: stretch; min-height: 35px; }
+.strip-head { position: sticky; top: 0; z-index: 3; background: #eff3ea; }
+.hour { flex: 0 0 60px; position: sticky; left: 0; z-index: 1; padding: 9px 6px; color: #57695c; font-size: 12px; text-align: center; background: #fafbf7; font-variant-numeric: tabular-nums; }
+.court-head, .slot { flex: 1 0 112px; min-width: 0; text-align: center; font-size: 13px; padding: 7px 3px; border: 1px solid white; box-sizing: border-box; }
+.court-head { font-weight: 650; color: #244e3d; overflow-wrap: anywhere; }
+.slot.free { background: #eaf3dc; color: #365934; }
+.slot.held { background: #f6e5bd; color: #644d22; }
+.slot.blocked, .slot.closed { background: #e4e5de; color: #646a60; }
+.slot:active { opacity: .65; }
+.customer-grid .hour { flex-basis: 48px; }
+.customer-grid .court-head, .customer-grid .slot { flex-basis: 80px; }
+.customer-grid .slot:not(.free):active { opacity: 1; }
+.occupancy-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 15px;
+  padding: 8px 0 12px;
+  border-top: 1px solid #edf0eb;
+  color: #506257;
+  font-size: 12px;
+}
+.occupancy-total { font-weight: 600; }
+.kind-key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.kind-swatch { width: 12px; height: 12px; border: 1px solid rgba(30, 50, 46, .15); border-radius: 3px; }
+.occupied.kind-booking { background: #cddff7; color: #20486e; }
+.occupied.kind-group { background: #e1d3f4; color: #543578; }
+.occupied.kind-open { background: #bde5dc; color: #185a51; }
+.occupied.kind-event { background: #f7cfaf; color: #714024; }
+.occupied.kind-trial { background: #f3cedf; color: #743451; }
+.occupied.kind-lesson { background: #53638b; color: #ffffff; }
+.occupied.kind-other { background: #d7dfda; color: #34483d; }
+
+.slot.chosen { background: #216047; color: #fff; font-weight: 600; }

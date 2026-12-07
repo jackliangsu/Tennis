@@ -15,7 +15,7 @@
       <view class="line between"><text>会员优惠</text><text>−¥{{quote.discountText}}</text></view>
       <view class="line between"><text>应收</text><text class="money-large">¥{{quote.dueText}}</text></view><view class="muted">顾客最晚取消时间　{{quote.deadline}} 前</view>
       <view><text class="label">收款方式</text><picker wx:if="{{methods.length > 1}}" range="{{methods}}" range-key="name" value="{{methodIndex}}" data-key="methodIndex" bindchange="input"><view class="select">{{methods[methodIndex].name}} ⌄</view></picker><view wx:else>{{methods[0].name}}</view></view>
-      <button class="primary" bindtap="submit" disabled="{{busy}}">{{methods[methodIndex].id==='balance'?'确认扣除余额并订场':'确认已全额收款并订场'}}</button>
+      <button class="primary gap" bindtap="submit" disabled="{{busy}}">{{methods[methodIndex].id==='balance'?'确认扣除余额并订场':'确认已全额收款并订场'}}</button>
     </view>
   </block>
 </view>

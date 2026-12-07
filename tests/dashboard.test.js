@@ -25,6 +25,7 @@ test('today combines service-day counts and saleable half-hours, and reflects cl
   assert.equal(result.updatedAt, now)
   assert.equal(result.storeId, 'a')
   assert.deepEqual([result.bookings,result.activities,result.trials], [1,1,1])
+  assert.deepEqual(result.activityCounts, {group:0,open:1,event:0})
   // 09:00 has already started, 09:30 is saleable, 12:30 has no price.
   assert.deepEqual(result.slots, {total:8, occupied:4, held:0, blocked:1, available:1, unavailable:2})
   assert.deepEqual(result.courts, [{id:court.id, name:court.name, ...result.slots}])
@@ -35,6 +36,7 @@ test('today combines service-day counts and saleable half-hours, and reflects cl
   await h.run('activities.trialStatus', {id:trial.id, status:'cancelled', reason:'临时取消'})
   const cancelled = await h.run('dashboard.overview')
   assert.deepEqual([cancelled.bookings,cancelled.activities,cancelled.trials], [0,0,0])
+  assert.deepEqual(cancelled.activityCounts, {group:0,open:0,event:0})
   assert.deepEqual(cancelled.slots, {...result.slots, occupied:0, available:5})
   assert.equal(cancelled.finance.received, 4000)
   assert.equal(cancelled.finance.refund, 0)

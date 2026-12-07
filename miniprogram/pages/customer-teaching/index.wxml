@@ -1,0 +1,69 @@
+<page-meta page-style="{{themePageStyle}}"/>
+<view class="customer-theme" style="{{themeStyle}}">
+  <view class="teaching">
+    <view wx:if="{{stores.length}}" class="mast">
+      <picker disabled="{{busy || stores.length === 1}}" range="{{stores}}" range-key="name" value="{{storeIndex}}" bindchange="pickStore">
+        <view class="store">{{stores[storeIndex].name}}<text wx:if="{{stores.length > 1}}">　⌄</text></view>
+      </picker>
+      <view class="coach">{{stores[storeIndex].coachName}} 教练</view>
+    </view>
+    <view wx:if="{{stores.length}}" class="toolbar">
+      <picker mode="date" value="{{date}}" disabled="{{busy}}" bindchange="pickDate"><view class="select">{{date}}　⌄</view></picker>
+      <button wx:if="{{day.canSchedule && view !== 'plan'}}" class="primary" disabled="{{busy}}" data-view="plan" bindtap="showView">安排私教课</button>
+      <button wx:if="{{view === 'plan'}}" class="secondary" disabled="{{busy}}" data-view="schedule" bindtap="showView">返回日程</button>
+    </view>
+    <view wx:if="{{loading}}" class="empty">正在读取教学日程…</view>
+    <view wx:elif="{{error}}" class="error">{{error}}　<text bindtap="open">重试</text></view>
+    <view wx:elif="{{!stores.length && registered}}" class="empty">当前账号暂无教学授权</view>
+    <block wx:elif="{{day}}">
+      <block wx:if="{{view !== 'plan'}}">
+        <view class="tabs">
+          <button class="{{view === 'schedule' ? 'active' : ''}}" data-view="schedule" bindtap="showView">教学日程</button>
+          <button class="{{view === 'students' ? 'active' : ''}}" data-view="students" bindtap="showView">学员与课程</button>
+        </view>
+        <block wx:if="{{view === 'schedule'}}">
+          <view wx:for="{{day.schedule}}" wx:key="id" class="session">
+            <view class="when"><text>{{item.start}}</text><text class="muted">{{item.end}}</text></view>
+            <view class="session-body">
+              <view class="caption">{{item.kindName}} · {{item.statusName}}</view>
+              <view class="section-title">{{item.title}}</view>
+              <view class="muted">{{item.courtName}}<text wx:if="{{item.studentName}}"> · {{item.studentName}}</text></view>
+              <view wx:if="{{item.attendeeNames}}" class="muted">已报名　{{item.attendeeNames}}</view>
+              <button wx:if="{{item.kind === 'lesson' && item.status === 'scheduled'}}" class="secondary gap" disabled="{{busy}}" data-id="{{item.id}}" bindtap="manage">取消排课</button>
+              <view wx:if="{{item.mayAttend}}" class="row gap">
+                <button class="primary" data-id="{{item.id}}" data-status="completed" disabled="{{busy}}" bindtap="manage">已完成</button>
+                <button class="secondary" data-id="{{item.id}}" data-status="absent" disabled="{{busy}}" bindtap="manage">缺席</button>
+              </view>
+            </view>
+          </view>
+          <view wx:for="{{day.otherBusy}}" wx:key="start" class="line muted">{{item.start}} – {{item.end}}　异店忙碌</view>
+          <view wx:if="{{!day.schedule.length && !day.otherBusy.length}}" class="empty">当日暂无教学安排</view>
+        </block>
+        <block wx:else>
+          <view wx:for="{{day.students}}" wx:key="id" class="card">
+            <view class="section-title">{{item.name}}</view><view class="muted">会员 {{item.number}}</view>
+            <view wx:for="{{item.courses}}" wx:key="id" wx:for-item="course" class="line">
+              <view>{{course.name}} · 余 {{course.remainingHours}} 课时</view><view class="muted">{{course.startsOn}} 至 {{course.expiresOn}}</view>
+            </view>
+          </view>
+          <view wx:if="{{!day.students.length}}" class="empty">暂无持有适用课程的学员</view>
+        </block>
+      </block>
+      <view wx:else class="card form">
+        <view class="section-title">安排正式私教课</view>
+        <text class="label">学员</text>
+        <picker range="{{day.students}}" range-key="name" value="{{selection.studentIndex}}" data-field="studentIndex" bindchange="select" disabled="{{busy || !day.students.length}}"><view class="select">{{day.students.length ? day.students[selection.studentIndex].name + ' · ' + day.students[selection.studentIndex].number : '暂无学员'}}</view></picker>
+        <text class="label">授课时长（课时）</text>
+        <picker range="{{hourChoices}}" value="{{selection.hourIndex}}" data-field="hours" bindchange="select" disabled="{{busy}}"><view class="select">{{selection.hours}} 课时</view></picker>
+        <text class="label">扣减课程</text>
+        <picker range="{{selection.courses}}" range-key="optionName" value="{{selection.courseIndex}}" data-field="course" bindchange="select" disabled="{{busy || !selection.courses.length}}"><view class="select">{{selection.courses.length ? selection.courses[selection.courseIndex].optionName : '没有适用且余量足够的课程'}}</view></picker>
+        <text class="label">场地</text>
+        <picker range="{{day.courts}}" range-key="name" value="{{selection.courtIndex}}" data-field="courtIndex" bindchange="select" disabled="{{busy || !day.courts.length}}"><view class="select">{{day.courts.length ? day.courts[selection.courtIndex].name : '暂无场地'}}</view></picker>
+        <text class="label">可排时段</text>
+        <picker range="{{selection.slots}}" range-key="label" value="{{selection.slotIndex}}" data-field="slot" bindchange="select" disabled="{{busy || !selection.slots.length}}"><view class="select">{{selection.slots.length ? selection.slots[selection.slotIndex].label : '没有可排时段'}}</view></picker>
+        <button class="primary gap" loading="{{busy}}" disabled="{{busy || !selection.courses.length || !selection.slots.length}}" bindtap="submitLesson">确认排课</button>
+      </view>
+    </block>
+  </view>
+  <view wx:if="{{registered === false && !error}}" class="card"><view class="section-title">注册后可查询教学授权</view><member-registration theme-style="{{themeStyle}}" prompt-on-entry="{{true}}" bindregistered="open"/></view>
+</view>

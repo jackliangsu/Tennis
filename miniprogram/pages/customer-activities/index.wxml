@@ -1,0 +1,30 @@
+<page-meta page-style="{{themePageStyle}}"/>
+<import src="../../templates/customer-quote.wxml"/>
+<view class="customer-theme" style="{{themeStyle}}">
+  <view class="shop">
+    <view class="store">{{storeName}}</view><view class="headline">{{activityId ? (detail.title || '场次详情') : '活动场次'}}</view>
+    <view wx:if="{{!activityId}}" class="tools"><button wx:for="{{filters}}" wx:key="id" class="chip {{type === item.id ? 'choose' : ''}}" bindtap="choose" data-type="{{item.id}}">{{item.name}}</button></view>
+    <view wx:if="{{error}}" class="card"><text>{{error}}</text><view class="tools"><button class="secondary" bindtap="refresh">重试</button><button wx:if="{{activityId}}" class="primary" data-type="" bindtap="choose">查看全部场次</button></view></view>
+    <view wx:elif="{{loading}}" class="empty">正在读取场次…</view>
+    <block wx:elif="{{detail}}">
+      <view class="card">
+        <view class="between"><text class="tag">{{detail.businessName}}</text><text>剩余 {{detail.available}} / {{detail.capacity}} 名</text></view>
+        <view class="line">{{detail.date}}　{{detail.start}} – {{detail.end}}</view><view class="line">{{detail.courtName}}</view>
+        <view class="line" wx:if="{{detail.coachName}}">授课教练　{{detail.coachName}}</view>
+        <view class="muted">报名截止 {{detail.cutoffText}}</view>
+      </view>
+      <view class="card"><view class="section-title">报名费用</view><template is="customer-quote" data="{{quote:detail}}"/>
+        <button class="primary wide" loading="{{busy}}" disabled="{{busy}}" bindtap="submit">提交报名</button></view>
+    </block>
+    <block wx:elif="{{rows.length}}">
+      <view class="card" wx:for="{{rows}}" wx:key="id" data-id="{{item.id}}" bindtap="open">
+        <view class="between"><view class="tag">{{item.businessName}}</view><text class="meta">余 {{item.available}} 名</text></view>
+        <view class="section-title gap">{{item.title}}</view><view class="muted">{{item.date}}　{{item.start}} – {{item.end}}</view>
+        <view class="meta">{{item.courtName}}<text wx:if="{{item.coachName}}"> · {{item.coachName}} 教练</text></view>
+        <view class="between gap"><text class="cost">¥{{item.feeText}}</text><text>查看场次 ›</text></view>
+      </view>
+    </block>
+    <view wx:else class="empty">暂无可报名场次</view>
+  </view>
+  <member-registration theme-style="{{themeStyle}}" id="registration-prompt" bindregistered="refresh"/>
+</view>

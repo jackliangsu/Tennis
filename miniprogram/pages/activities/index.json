@@ -1,1 +1,7 @@
-{"navigationBarTitleText":"活动场次","enablePullDownRefresh":true}
+{
+  "navigationBarTitleText": "活动场次",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "ops-shell": "/components/ops-shell/index"
+  }
+}

@@ -9,7 +9,7 @@ function makeHarness(seed = {}, options = {}) {
   }
   const db = {
     async get(name,id) { return copy(table(name).get(id) || null) },
-    async list(name,where={}) { return copy([...table(name).values()].filter(row=>matches(row,where))) },
+    async list(name,where={},idPrefix='') { return copy([...table(name).values()].filter(row=>row.id.startsWith(idPrefix) && matches(row,where))) },
     async put(name,id,value) { table(name).set(id,copy({...value,id})); return db.get(name,id) },
     async remove(name,id) { table(name).delete(id) }
   }
@@ -31,7 +31,7 @@ function makeHarness(seed = {}, options = {}) {
     queue = result.catch(()=>{})
     return result
   }}
-  return { db, async run(action,payload={},extra={}) {
+  return { db, storage, async run(action,payload={},extra={}) {
     const opts = {...options,...extra}
     const actor = {...defaultActor,...opts.actor}
     table('staff').set(actor.id,actor)
@@ -40,4 +40,16 @@ function makeHarness(seed = {}, options = {}) {
     return createService(storage,{clock:()=>opts.now ?? Date.now()})(actor.id,{action,payload,storeId,requestId:opts.requestId || randomUUID()})
   }}
 }
-module.exports = {makeHarness}
+function homeViewport(nodes = [], bounds = []) {
+  return {
+    getWindowInfo:() => ({windowWidth:375,windowHeight:800}),
+    createSelectorQuery:() => ({
+      selectAll() { return this },
+      fields() { return this },
+      select() { return this },
+      boundingClientRect() { return this },
+      exec(done) { done([nodes,...bounds]) }
+    })
+  }
+}
+module.exports = {makeHarness,homeViewport}

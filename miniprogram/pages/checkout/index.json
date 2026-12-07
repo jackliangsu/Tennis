@@ -1,1 +1,6 @@
-{"navigationBarTitleText":"前台代订"}
+{
+  "navigationBarTitleText": "前台代订",
+  "usingComponents": {
+    "ops-shell": "/components/ops-shell/index"
+  }
+}

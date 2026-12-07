@@ -5,14 +5,14 @@ const {PREFIX} = require('../cloudfunctions/ops/storage')
 // The cloud reader applies equality filters and paginates in _id order.
 const fields = {
   meta: [], requests: [], audit: [['storeId'], ['day'], ['storeId', 'day']],
-  stores: [], staff: [['storeId', 'role']], settings: [], levels: [], coaches: [],
-  members: [['number']], courses: [['storeId']], holdings: [['storeId', 'memberId']],
-  changes: [['storeId', 'memberId'], ['storeId', 'refId']],
+  stores: [], staff: [['storeId', 'role']], settings: [], levels: [], coaches: [['memberId']],
+  members: [['number'], ['openid']], courses: [['storeId']], holdings: [['storeId', 'memberId'], ['storeId'], ['memberId']],
+  changes: [['memberId'], ['storeId', 'memberId'], ['storeId', 'refId']],
   courts: [['storeId'], ['storeId', 'number']], prices: [['storeId']],
   resourceDays: [], closures: [['storeId', 'date']],
-  activities: [['storeId', 'date']], trials: [['storeId', 'date']],
-  orders: [['storeId'], ['storeId', 'date'], ['storeId', 'activityId'], ['storeId', 'memberId']],
-  ledger: [['day'], ['storeId', 'day'], ['storeId', 'memberId']]
+  activities: [['storeId', 'date'], ['storeId', 'status'], ['storeId']], lessons: [['storeId', 'date'], ['memberId']], trials: [['storeId', 'date']],
+  orders: [['status'], ['memberId'], ['wechatSync'], ['method', 'refundStatus'], ['storeId'], ['storeId', 'date'], ['storeId', 'activityId'], ['storeId', 'memberId']],
+  ledger: [['memberId'], ['day'], ['storeId', 'day'], ['storeId', 'memberId']]
 }
 const collections = Object.entries(fields).map(([suffix, groups]) => ({
   name: PREFIX + suffix, acl: 'ADMINONLY',

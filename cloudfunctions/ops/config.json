@@ -1,0 +1,6 @@
+{
+  "permissions": {"openapi":["phonenumber.getPhoneNumber"]},
+  "triggers": [
+    {"name":"tennisOrderMaintenance","type":"timer","config":"0 */1 * * * * *"}
+  ]
+}

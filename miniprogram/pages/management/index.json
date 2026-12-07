@@ -1,1 +1,6 @@
-{"navigationBarTitleText":"场馆工作台"}
+{
+  "navigationBarTitleText": "场馆工作台",
+  "usingComponents": {
+    "ops-shell": "/components/ops-shell/index"
+  }
+}

@@ -1,3 +1,4 @@
+@import "../../templates/content-editor.wxss";
 .management .heading{margin-bottom:12px}
 .management .actions,.management .searchbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:9px 0}
 .management .back,.management .actions button,.management .searchbar button{margin:0;width:auto}
@@ -17,8 +18,11 @@
 .management .empty,.management .readonly{padding:7px 0;color:#687368}
 .management .error{background:#fff1df;color:#824715;border-radius:7px;padding:9px;margin:8px 0}
 .management .form{max-width:600px}
+.management .coach-form .flabel::after{content:"*";color:#a13c2d;margin-left:4px}
 .management .frow{margin:5px 0 14px}
 .management .flabel{margin:0 0 5px;font-size:13px}
 .management .control{display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;border:1px solid #c9d5cb;border-radius:6px;background:#fff;padding:6px 9px;min-height:38px}
 .management .checkitem{display:inline-flex;align-items:center;margin:3px 12px 3px 0}
 .management .actions button,.management .searchbar button{font-size:12px;min-width:60px}
+.management .block textarea{width:100%;box-sizing:border-box;margin:10px 0;min-height:72px}
+.management .block .between{flex-wrap:wrap}

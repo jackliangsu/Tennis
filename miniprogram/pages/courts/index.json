@@ -1,1 +1,6 @@
-{"navigationBarTitleText":"场地与价格"}
+{
+  "navigationBarTitleText": "场地与价格",
+  "usingComponents": {
+    "ops-shell": "/components/ops-shell/index"
+  }
+}
