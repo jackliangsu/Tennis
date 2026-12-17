@@ -6,6 +6,13 @@ const booking = require('./booking')
 const commerce = () => require('./customer-commerce')
 const {chinaDay} = require('./service')
 
+function isOrderMaintenance(event, triggerSource, openid) {
+  if (event.Type !== 'Timer' || event.TriggerName !== 'tennisOrderMaintenance' || event.action || event.userInfo) return false
+  // SCF can retain the last WeChat OPENID on a warm timer invocation.
+  // Only the platform trigger source can override it, never a client-supplied field.
+  return triggerSource === 'timer' || (!triggerSource && !openid)
+}
+
 function chinaStamp(ms) {
   return new Date(ms + 8*3600000).toISOString().slice(0,19).replace(/[-:T]/g,'')
 }
@@ -203,4 +210,4 @@ function payments(storage, channel, clock = Date.now) {
   return {start,sync,syncOwn,maintain}
 }
 
-module.exports = {gateway,payments}
+module.exports = {gateway,payments,isOrderMaintenance}

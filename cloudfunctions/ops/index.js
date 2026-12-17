@@ -3,7 +3,7 @@ const { cloudStorage } = require('./storage')
 const { createService } = require('./service')
 const { verifyPhone, verifyAvatar } = require('./customer-account')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
-const {payments,gateway} = require('./wechat-pay')
+const {payments,gateway,isOrderMaintenance} = require('./wechat-pay')
 const storage = cloudStorage(cloud.database())
 const pay = payments(storage,gateway(cloud.cloudPay,{subMchId:process.env.TENNIS_PAY_SUB_MCH_ID,envId:process.env.TENNIS_PAY_ENV_ID}))
 const dispatch = createService(storage, {
@@ -13,7 +13,7 @@ const dispatch = createService(storage, {
 exports.main = async event => {
   try {
     const {OPENID:openid, APPID:appId, SOURCE:source} = cloud.getWXContext()
-    if (!openid && event.Type === 'Timer' && event.TriggerName === 'tennisOrderMaintenance') {
+    if (isOrderMaintenance(event,process.env.TRIGGER_SRC,openid)) {
       await pay.maintain()
       return {ok:true}
     }

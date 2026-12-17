@@ -1,7 +1,18 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
 const {makeHarness} = require('./support')
-const {payments,gateway} = require('../cloudfunctions/ops/wechat-pay')
+const {payments,gateway,isOrderMaintenance} = require('../cloudfunctions/ops/wechat-pay')
+
+test('订单维护识别定时器复用的微信上下文，拒绝客户端同名参数', () => {
+  const event = {Type:'Timer',TriggerName:'tennisOrderMaintenance'}
+  assert.equal(isOrderMaintenance(event, 'timer', 'previous-user'),true)
+  assert.equal(isOrderMaintenance(event, 'timer', undefined),true)
+  assert.equal(isOrderMaintenance({...event,userInfo:{}}, 'timer', 'caller'),false)
+  assert.equal(isOrderMaintenance({...event,TRIGGER_SRC:'timer'}, undefined, 'caller'),false)
+  assert.equal(isOrderMaintenance({...event,action:'session.open'}, 'timer', 'caller'),false)
+  assert.equal(isOrderMaintenance({...event,TriggerName:'other'}, 'timer', undefined),false)
+  assert.equal(isOrderMaintenance(event, 'api', undefined),false)
+})
 const begin = Date.parse('2026-11-26T12:00:00+08:00')
 async function checkout() {
   let now = begin

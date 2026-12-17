@@ -51,6 +51,9 @@ async function document(ref, id) {
     // wx-server-sdk 3.x defaults throwOnNotFound to true for doc.get() in both contexts.
     const missing = 'document.get:fail document with _id ' + id + ' does not exist'
     if (error.message === missing || error.errMsg === missing) return null
+    // PG Document also uses -501001 for other failures. Only a missing document is optional.
+    const pgMissing = 'document.get:fail -501001 resource system error. Document not found'
+    if (error.errCode === -501001 && (error.errMsg === pgMissing || error.message === pgMissing)) return null
     throw error
   }
 }

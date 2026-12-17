@@ -4,11 +4,27 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const {build,stores,slotsFor} = require('../setup/showcase/build')
 const {verify} = require('../setup/showcase/verify')
-const {datasets,compare,matchDocument} = require('../setup/showcase/import')
-const {names} = require('../setup/showcase/cloud')
+const {prepare,datasets,compare,matchDocument} = require('../setup/showcase/import')
+const {env,names} = require('../setup/showcase/cloud')
 
 const images = Object.fromEntries(stores.map(id=>[id,Object.fromEntries(slotsFor(id).map(slot=>
   [slot,'cloud://local.test/home-content/'+id+'/'+slot+(slot==='qr'?'.png':'.jpg')]))]))
+
+test('演示计划拒绝包含目标环境 ID 但与已配置存储桶不符的地址',async t=>{
+  const fs = require('node:fs')
+  const path = require('node:path')
+  const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'tennis-plan-'))
+  const file = path.join(folder,'plan.json')
+  const original = process.env.TENNIS_STORAGE_BUCKET
+  t.after(()=>{
+    if (original === undefined) delete process.env.TENNIS_STORAGE_BUCKET
+    else process.env.TENNIS_STORAGE_BUCKET = original
+    fs.rmSync(folder,{recursive:true})
+  })
+  process.env.TENNIS_STORAGE_BUCKET = 'test-' + env + '-invalid'
+  await assert.rejects(prepare(file),/TENNIS_STORAGE_BUCKET/)
+  assert.equal(fs.existsSync(file),false)
+})
 
 test('双馆演示可重现，包含分段价、真实可追溯收退款、场地占用和可打开的图文目标',async()=>{
   const now=Date.parse('2026-11-25T17:00:00+08:00')

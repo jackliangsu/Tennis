@@ -2,7 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const {cloudStorage} = require('../cloudfunctions/ops/storage')
 
-// These document and transaction results match the public interface in wx-server-sdk 3.0.4.
+// The legacy SDK and PG Document report a missing document differently.
 function wxDatabase(options={}) {
   let rows = new Map()
   let attempts = 0
@@ -14,6 +14,10 @@ function wxDatabase(options={}) {
           if (options.error) throw options.error
           if (table.has(key)) return {data:{_id:id,...structuredClone(table.get(key))}}
           if (options.nullOnMissing) return {data:null}
+          if (options.pgDocument) {
+            const errMsg = 'document.get:fail -501001 resource system error. Document not found'
+            throw Object.assign(new Error(errMsg), {errCode:-501001,errMsg})
+          }
           const error = new Error('document.get:fail document with _id ' + id + ' does not exist')
           error.errCode = -1
           error.errMsg = error.message
@@ -45,8 +49,8 @@ function wxDatabase(options={}) {
 }
 
 test('a missing wx document and missing first revision resolve cleanly inside and outside the transaction',async () => {
-  for (const nullOnMissing of [false,true]) {
-    const storage = cloudStorage(wxDatabase({nullOnMissing}))
+  for (const options of [{},{nullOnMissing:true},{pgDocument:true}]) {
+    const storage = cloudStorage(wxDatabase(options))
     assert.equal(await storage.db.get('staff','new-openid'),null)
     const result = await storage.transaction(async tx => {
       assert.equal(await tx.get('staff','new-openid'),null)
@@ -62,6 +66,8 @@ test('a missing wx document and missing first revision resolve cleanly inside an
 })
 
 test('collection, permission and commit failures propagate without treating them as missing documents',async () => {
+  const failure = Object.assign(new Error('document.get:fail -501001 resource system error. Database unavailable'),{errCode:-501001})
+  await assert.rejects(cloudStorage(wxDatabase({error:failure})).db.get('staff','employee'),err=>err === failure)
   for (const cause of ['collection does not exist','document.get:fail permission denied','network timeout']) {
     const error = new Error(cause)
     await assert.rejects(cloudStorage(wxDatabase({error})).db.get('staff','employee'),err=>err === error)

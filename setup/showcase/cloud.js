@@ -6,8 +6,9 @@ const {spawn} = require('node:child_process')
 const os = require('node:os')
 const {isDeepStrictEqual} = require('node:util')
 const {collections} = require('../init-db')
-const env = 'cloud1-d5gcdr9iub2830640'
-const appid = 'wx537606ee15d7708c'
+const {envId:env} = require('../../miniprogram/config')
+const {appid} = require('../../project.config.json')
+if (!env || !appid) throw new Error('请先明确配置演示环境 ID 和小程序 AppID')
 const names = collections.map(c => c.name.slice('tennis_'.length))
 const read = file => JSON.parse(fs.readFileSync(file,'utf8'))
 

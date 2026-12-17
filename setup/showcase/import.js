@@ -8,9 +8,15 @@ const {isDeepStrictEqual: equal} = require('node:util')
 const {build, assets, stores} = require('./build')
 const {verify} = require('./verify')
 const {appid, env, names, cli, rows, snapshot, writeNew, read} = require('./cloud')
-const bucket = '636c-cloud1-d5gcdr9iub2830640-1350842906'
+const configuredBucket = {
+  'zyn-dev-d7gl0gzw76684ddcc': '7a79-zyn-dev-d7gl0gzw76684ddcc-1562647410'
+}[env]
 
 async function prepare(file, now = Date.now()) {
+  const bucket = process.env.TENNIS_STORAGE_BUCKET || configuredBucket
+  const valid = configuredBucket ? bucket === configuredBucket :
+    bucket && /^[a-z0-9-]+-[0-9]+$/.test(bucket) && bucket.slice(0,bucket.lastIndexOf('-')).endsWith('-' + env)
+  assert.ok(valid, '请核对目标环境的 TENNIS_STORAGE_BUCKET')
   const images = Object.fromEntries(stores.map(id => [id, {}]))
   for (const asset of assets()) images[asset.store][asset.slot] = 'cloud://' + env + '.' + bucket + '/' + asset.cloudPath
   const plan = {appid, env, ...await build(images,now)}
